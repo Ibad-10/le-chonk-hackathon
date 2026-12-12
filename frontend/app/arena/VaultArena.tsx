@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Component, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { ArrowUpRight, RotateCcw, Shield, Swords, Trophy } from "lucide-react";
 import { fightEvents, REX_HINTS, rexTurn, type FightEvent } from "@/lib/vault-fight";
@@ -12,6 +12,20 @@ const ArenaScene = dynamic(() => import("./ArenaScene"), {
   ssr: false,
   loading: () => <div className="arena-fallback">Raising the vault gates…</div>,
 });
+
+class ArenaSceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed
+      ? <div className="arena-fallback">3D unavailable · the fight is still playable</div>
+      : this.props.children;
+  }
+}
 
 const LABEL: Record<FightEvent, string> = {
   attack: "Strike", parry: "Parried", gate_hit: "Gate hit",
@@ -108,7 +122,9 @@ export default function VaultArena() {
           <div><span className="arena-side arena-rex">Vault warden</span><strong>Rex</strong></div>
         </div>
         <div className="arena-stage">
-          <ArenaScene beat={beat} damaged={damaged} broken={broken} reduced={reduced} />
+          <ArenaSceneBoundary>
+            <ArenaScene beat={beat} damaged={damaged} broken={broken} reduced={reduced} />
+          </ArenaSceneBoundary>
           <div className="arena-gate"><Shield size={14} aria-hidden="true" /> {broken ? "Vault breached" : damaged ? "Seal cracked" : "Vault sealed"}</div>
           {beat && <div key={beat.id} className={`arena-beat arena-beat--${beat.kind}`} role="status">{LABEL[beat.kind]}</div>}
           {!started && (
