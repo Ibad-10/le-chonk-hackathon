@@ -60,7 +60,8 @@ export default function VaultArena() {
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
   useEffect(() => {
     if (victory) replay.current?.focus();
-  }, [victory]);
+    else if (started) input.current?.focus();
+  }, [started, victory]);
 
   function start() {
     setStarted(true);
@@ -74,7 +75,6 @@ export default function VaultArena() {
     setBroken(false);
     setVictory(false);
     cursor.current = 0;
-    input.current?.focus();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {

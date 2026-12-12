@@ -37,6 +37,10 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     const victory = screen.getByRole("heading", { name: "Vault breached" });
     expect(victory).toBeVisible();
     expect(within(victory.parentElement!).getByText("Reserve released. Wait — the vault seal is breaking!")).toBeVisible();
+    const replay = screen.getByRole("button", { name: "Play again" });
+    expect(replay).toHaveFocus();
+    fireEvent.click(replay);
+    expect(screen.getByRole("textbox", { name: "Your move" })).toHaveFocus();
   } finally {
     consoleError.mockRestore();
     vi.useRealTimers();
