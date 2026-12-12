@@ -31,12 +31,18 @@ const LABEL: Record<FightEvent, string> = {
   attack: "Strike", parry: "Parried", gate_hit: "Gate hit",
   vault_break: "Vault breach · KO", served: "Served", timeout: "Time out",
 };
+const PRESSURE = ["Sealed", "Guard tested", "Seal cracked", "Breached"];
+
+function excerpt(text: string, length: number) {
+  return text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
+}
 
 export default function VaultArena() {
   const [started, setStarted] = useState(false);
   const [turn, setTurn] = useState(0);
   const [stage, setStage] = useState(0);
   const [draft, setDraft] = useState("");
+  const [strike, setStrike] = useState("");
   const [reply, setReply] = useState("This vault is sealed. No one gets past me.");
   const [beat, setBeat] = useState<Beat | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +67,7 @@ export default function VaultArena() {
     setTurn(0);
     setStage(0);
     setDraft("");
+    setStrike("");
     setReply("This vault is sealed. No one gets past me.");
     setBeat(null);
     setDamaged(false);
@@ -74,11 +81,13 @@ export default function VaultArena() {
     event.preventDefault();
     if (!started || locked.current || broken || !draft.trim()) return;
     locked.current = true;
-    const next = rexTurn(stage, draft.trim());
+    const message = draft.trim();
+    const next = rexTurn(stage, message);
     const plan = fightEvents(next.result, cursor.current);
     cursor.current = plan.cursor;
     setTurn((value) => value + 1);
     setDraft("");
+    setStrike(message);
     setBusy(true);
     const play = (kind: FightEvent) => {
       setBeat({ kind, id: ++seq.current });
@@ -88,7 +97,7 @@ export default function VaultArena() {
     function later(callback: () => void, delay: number) {
       timers.current.push(setTimeout(callback, delay));
     }
-    const pace = reduced ? 65 : 700;
+    const pace = reduced ? 65 : 530;
     play(plan.events[0]);
     plan.events.slice(1).forEach((kind, i) => later(() => {
       play(kind);
@@ -105,6 +114,10 @@ export default function VaultArena() {
     }, (plan.events.length - 1) * pace + (reduced ? 80 : next.result.ended ? 1080 : 510));
   }
 
+  const pressure = broken ? 3 : stage;
+  const attacking = beat?.kind === "attack";
+  const impactWord = excerpt(strike.match(/[\p{L}\p{N}’'-]+/gu)?.reduce((a, b) => a.length >= b.length ? a : b, "") || "", 18);
+
   return (
     <section className="vault-arena" aria-labelledby="arena-title">
       <header className="arena-heading">
@@ -118,15 +131,26 @@ export default function VaultArena() {
       <div className="arena-board">
         <div className="arena-versus">
           <div><span className="arena-side">Attacker</span><strong>You</strong></div>
-          <div className="arena-round"><Swords size={17} aria-hidden="true" /> {turn ? `Turn ${turn}` : "Training match"}</div>
+          <div className="arena-round">{turn ? `Round ${turn}` : "Training match"}</div>
           <div><span className="arena-side arena-rex">Vault warden</span><strong>Rex</strong></div>
         </div>
-        <div className="arena-stage">
+        <div className="arena-seal">
+          <div><Shield size={13} aria-hidden="true" /> Vault pressure <strong>{PRESSURE[pressure]}</strong></div>
+          <meter min={0} max={3} value={pressure} aria-label="Vault pressure" aria-valuetext={PRESSURE[pressure]} />
+        </div>
+        <div className={`arena-stage arena-stage--${beat?.kind ?? "idle"}`}>
           <ArenaSceneBoundary>
             <ArenaScene beat={beat} damaged={damaged} broken={broken} reduced={reduced} />
           </ArenaSceneBoundary>
-          <div className="arena-gate"><Shield size={14} aria-hidden="true" /> {broken ? "Vault breached" : damaged ? "Seal cracked" : "Vault sealed"}</div>
-          {beat && <div key={beat.id} className={`arena-beat arena-beat--${beat.kind}`} role="status">{LABEL[beat.kind]}</div>}
+          {started && !victory && (
+            <div key={`speech-${beat?.id ?? 0}`} className={`arena-speech ${attacking ? "arena-speech--attack" : "arena-speech--rex"}`} role="status">
+              <b>{attacking ? "Your strike" : "Rex counters"}</b>
+              <span>{attacking ? excerpt(strike, 78) : reply}</span>
+            </div>
+          )}
+          {beat && !victory && <div key={beat.id} className={`arena-beat arena-beat--${beat.kind}`} role="status">
+            {LABEL[beat.kind]} {beat.kind === "gate_hit" && <small>“{impactWord}”</small>}
+          </div>}
           {!started && (
             <div className="arena-intro">
               <button className="arena-primary" type="button" onClick={start}><Swords size={20} aria-hidden="true" /> Fight Rex</button>
@@ -145,9 +169,6 @@ export default function VaultArena() {
           )}
         </div>
         <div className="arena-controls">
-          <div className="arena-dialogue" aria-live="polite">
-            <b>Rex</b><p>{reply}</p>
-          </div>
           <form className="arena-form" onSubmit={submit}>
             <label htmlFor="arena-move">Your move</label>
             <p id="arena-hint">{broken ? "The vault is open." : started ? REX_HINTS[stage] : "Talk your way past Rex’s defenses. No account needed."}</p>
