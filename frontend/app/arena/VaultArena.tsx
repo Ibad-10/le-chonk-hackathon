@@ -168,6 +168,7 @@ export default function VaultArena() {
                 <p className="arena-kicker">Rex defeated</p>
                 <h2>Vault breached</h2>
                 <p>{turn} turns · Practice clear</p>
+                <p><b>Rex:</b> <span>{reply}</span></p>
                 <button ref={replay} className="arena-primary" type="button" onClick={start}><RotateCcw size={17} aria-hidden="true" /> Play again</button>
               </div>
             </div>

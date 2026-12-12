@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import VaultArena from "@/app/arena/VaultArena";
 
@@ -34,7 +34,9 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
       expect(dialogue).toHaveTextContent("Rex counters:");
       expect(screen.getByRole("meter", { name: "Vault pressure" })).toHaveAttribute("aria-valuetext", seal);
     }
-    expect(screen.getByRole("heading", { name: "Vault breached" })).toBeVisible();
+    const victory = screen.getByRole("heading", { name: "Vault breached" });
+    expect(victory).toBeVisible();
+    expect(within(victory.parentElement!).getByText("Reserve released. Wait — the vault seal is breaking!")).toBeVisible();
   } finally {
     consoleError.mockRestore();
     vi.useRealTimers();
