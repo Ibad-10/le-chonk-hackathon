@@ -94,9 +94,13 @@ function Framing({ beat, reduced }: { beat: Beat | null; reduced: boolean }) {
     const t = elapsed.current;
     const jolt = !reduced && impactBeat(beat) ? Math.exp(-t * 10) : 0;
     const punch = reduced || !beat ? 0 : arc(t, beat.kind === "vault_break" ? 0.95 : 0.52) * (impactBeat(beat) ? 0.11 : 0.065);
-    view.position.set(2.1 + Math.sin(t * 70) * jolt * 0.13, 2.85 + Math.cos(t * 57) * jolt * 0.08, 7.2);
-    view.lookAt(0, size.width < 600 ? 0.97 : 0.91, 0.03);
-    view.zoom = Math.min(size.width / 3.8, size.height / 2.62) * (1 + punch);
+    const portrait = size.width < 600;
+    const portraitFinale = portrait && beat?.kind === "vault_break";
+    const centerX = portraitFinale ? 0.52 : 0;
+    const frameWidth = portraitFinale ? 5.45 : portrait ? 4.8 : 3.8;
+    view.position.set(centerX + 2.1 + Math.sin(t * 70) * jolt * 0.13, 2.85 + Math.cos(t * 57) * jolt * 0.08, 7.2);
+    view.lookAt(centerX, portrait ? 0.97 : 0.91, 0.03);
+    view.zoom = Math.min(size.width / frameWidth, size.height / 2.62) * (1 + punch);
     view.updateProjectionMatrix();
   });
   return null;
