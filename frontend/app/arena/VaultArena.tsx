@@ -116,6 +116,8 @@ export default function VaultArena() {
 
   const pressure = broken ? 3 : stage;
   const attacking = beat?.kind === "attack";
+  const speaker = attacking ? "Your strike" : "Rex counters";
+  const speech = attacking ? excerpt(strike, 78) : reply;
   const impactWord = excerpt(strike.match(/[\p{L}\p{N}’'-]+/gu)?.reduce((a, b) => a.length >= b.length ? a : b, "") || "", 18);
 
   return (
@@ -139,13 +141,16 @@ export default function VaultArena() {
           <meter min={0} max={3} value={pressure} aria-label="Vault pressure" aria-valuetext={PRESSURE[pressure]} />
         </div>
         <div className={`arena-stage arena-stage--${beat?.kind ?? "idle"}`}>
+          <div className="sr-only" role="status" aria-label="Fight dialogue" aria-live="polite" aria-atomic="true">
+            {started ? `${speaker}: ${speech}` : ""}
+          </div>
           <ArenaSceneBoundary>
             <ArenaScene beat={beat} damaged={damaged} broken={broken} reduced={reduced} />
           </ArenaSceneBoundary>
           {started && !victory && (
-            <div key={`speech-${beat?.id ?? 0}`} className={`arena-speech ${attacking ? "arena-speech--attack" : "arena-speech--rex"}`} role="status">
-              <b>{attacking ? "Your strike" : "Rex counters"}</b>
-              <span>{attacking ? excerpt(strike, 78) : reply}</span>
+            <div key={`speech-${beat?.id ?? 0}`} className={`arena-speech ${attacking ? "arena-speech--attack" : "arena-speech--rex"}`} aria-hidden="true">
+              <b>{speaker}</b>
+              <span>{speech}</span>
             </div>
           )}
           {beat && !victory && <div key={beat.id} className={`arena-beat arena-beat--${beat.kind}`} role="status">

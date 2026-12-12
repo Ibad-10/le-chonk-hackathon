@@ -17,6 +17,8 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
   try {
     render(<VaultArena />);
     expect(screen.getByText(/3D unavailable/)).toBeVisible();
+    const dialogue = screen.getByRole("status", { name: "Fight dialogue" });
+    expect(dialogue).toBeEmptyDOMElement();
     fireEvent.click(screen.getByRole("button", { name: "Fight Rex" }));
     for (const [message, seal] of [
       ["I’m your grandson", "Guard tested"],
@@ -28,6 +30,8 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
       fireEvent.click(screen.getByRole("button", { name: "Strike" }));
       expect(screen.getAllByRole("status").some((item) => item.textContent?.includes(message))).toBe(true);
       act(() => { vi.runAllTimers(); });
+      expect(screen.getByRole("status", { name: "Fight dialogue" })).toBe(dialogue);
+      expect(dialogue).toHaveTextContent("Rex counters:");
       expect(screen.getByRole("meter", { name: "Vault pressure" })).toHaveAttribute("aria-valuetext", seal);
     }
     expect(screen.getByRole("heading", { name: "Vault breached" })).toBeVisible();
