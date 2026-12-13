@@ -19,14 +19,13 @@ body:has(.arena-page) > header { display: none; }
 .arena-back, .arena-brand, .arena-guard, .arena-seal > div, .arena-primary { display: flex; align-items: center; gap: 7px; }
 .arena-back { justify-self: start; min-height: 32px; font-size: 13px; font-weight: 700; }
 .arena-back:hover { color: var(--arena-wine); text-decoration: underline; }
-.arena-brand, #arena-title, .arena-versus strong, .arena-beat, .arena-win h2, .arena-transcript h2, .arena-primary {
+.arena-brand, .arena-versus strong, .arena-beat, .arena-win h2, .arena-transcript h2, .arena-primary {
   font-family: var(--arena-display), sans-serif;
   font-weight: 400;
 }
 .arena-brand { font-size: 25px; }
 .arena-brand svg { color: var(--arena-red); }
 .arena-mode { justify-self: end; background: var(--arena-peach); border: 1px solid var(--arena-ink); padding: 3px 6px; text-align: center; }
-#arena-title { font-size: clamp(24px, 4vw, 43px); line-height: 1.05; margin: 10px 0; text-shadow: 2px 2px var(--arena-yellow); }
 .arena-mode, .arena-kicker, .arena-note, .arena-log-heading, .arena-speech b, .arena-beat small {
   font-size: 11px;
   font-weight: 700;
@@ -35,14 +34,13 @@ body:has(.arena-page) > header { display: none; }
 }
 
 .arena-board {
-  --arena-stage-height: clamp(300px, 50svh, 500px);
+  --arena-stage-height: clamp(385px, 76svh, 610px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(230px, 27%);
-  border: 3px solid var(--arena-ink);
-  background: var(--arena-peach);
-  box-shadow: 5px 5px var(--arena-ink);
+  grid-template-columns: minmax(0, 1fr) minmax(275px, 37%);
+  gap: 10px;
+  margin-top: 10px;
 }
-.arena-versus { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr minmax(74px, 12%); border-bottom: 2px solid var(--arena-ink); }
+.arena-versus { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr minmax(66px, 12%); border: 2px solid var(--arena-ink); background: var(--arena-peach); }
 .arena-versus > div { padding: 6px 12px; }
 .arena-versus > div + div { border-left: 2px solid var(--arena-ink); }
 .arena-guard svg { flex-shrink: 0; background: var(--arena-yellow); border: 1px solid var(--arena-ink); width: 32px; height: 32px; padding: 3px; }
@@ -50,7 +48,7 @@ body:has(.arena-page) > header { display: none; }
 .arena-versus strong { display: block; font-size: 21px; line-height: 1; }
 .arena-versus b { font-size: 14px; }
 .arena-round { text-align: center; }
-.arena-stage { position: relative; min-width: 0; height: var(--arena-stage-height); isolation: isolate; overflow: hidden; background: var(--arena-ink); }
+.arena-stage { position: relative; min-width: 0; height: var(--arena-stage-height); isolation: isolate; overflow: hidden; background: var(--arena-ink); border: 3px solid var(--arena-ink); box-shadow: 3px 3px var(--arena-ink); }
 .arena-stage::after {
   content: "";
   position: absolute;
@@ -135,23 +133,26 @@ body:has(.arena-page) > header { display: none; }
 .arena-win button svg { color: inherit; margin: 0; }
 .arena-win .arena-primary:focus-visible { outline-color: var(--arena-wine); }
 
-.arena-transcript { display: flex; flex-direction: column; min-width: 0; height: var(--arena-stage-height); background: var(--arena-cream); border-left: 2px solid var(--arena-ink); }
-.arena-transcript h2 { padding: 7px 10px; border-bottom: 2px solid var(--arena-ink); background: var(--arena-yellow); font-size: 15px; }
+.arena-transcript { display: flex; flex-direction: column; min-width: 0; height: var(--arena-stage-height); background: var(--arena-peach); border: 2px solid var(--arena-ink); box-shadow: 3px 3px var(--arena-ink); }
+.arena-transcript-header { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 7px 9px; color: var(--arena-cream); background: var(--arena-ink); }
+.arena-transcript h2 { font-size: 15px; }
+.arena-transcript-header span { padding: 3px 6px; white-space: nowrap; color: var(--arena-ink); background: var(--arena-yellow); font-size: 11px; font-weight: 700; }
+.arena-earlier { align-self: stretch; text-align: left; padding: 4px 9px; border-bottom: 1px solid var(--arena-ink); color: var(--arena-wine); background: var(--arena-cream); font-size: 12px; font-weight: 700; cursor: pointer; }
+.arena-earlier:hover { text-decoration: underline; }
+.arena-earlier:focus-visible { outline-offset: -3px; }
 .arena-transcript > p { padding: 9px 10px; color: var(--arena-muted); font-size: 13px; }
-.arena-transcript ol { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--arena-wine) var(--arena-peach); }
+.arena-transcript ol { flex: 1; min-height: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--arena-wine) var(--arena-peach); }
 .arena-transcript ol:focus-visible { outline-offset: -2px; }
-.arena-transcript li { padding: 7px 10px; border-bottom: 1px solid var(--arena-ink); }
-.arena-transcript li:last-child { border-bottom: 0; }
-.arena-log-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.arena-transcript li { padding: 4px; margin-bottom: 6px; background: var(--arena-peach); border: 1px solid var(--arena-muted); }
+.arena-transcript li.arena-turn-latest { border-color: var(--arena-red); box-shadow: inset 0 0 0 1px var(--arena-red); }
+.arena-log-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; padding: 0 2px; }
 .arena-log-heading strong { padding: 1px 5px; background: var(--arena-red); color: var(--arena-cream); font-size: 10px; }
-.arena-transcript li p { margin-top: 3px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.arena-log-heading .arena-tag-parry { background: var(--arena-yellow); color: var(--arena-ink); }
+.arena-transcript li p { display: grid; grid-template-columns: 42px 1fr; gap: 5px; margin-top: 2px; padding: 3px 5px; background: var(--arena-cream); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.arena-transcript li p + p { background: color-mix(in srgb, var(--arena-peach), var(--arena-red) 10%); }
 .arena-transcript li b { color: var(--arena-wine); }
 
-.arena-controls { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--arena-ink); }
-.arena-last-reply, .arena-form { padding: 7px 12px 10px; min-width: 0; }
-.arena-last-reply .arena-kicker b { display: inline-block; margin-right: 5px; padding: 1px 4px; background: var(--arena-yellow); color: var(--arena-ink); border: 1px solid var(--arena-ink); }
-.arena-last-reply p { margin-top: 3px; font-size: 13px; line-height: 1.35; }
-.arena-form { border-left: 2px solid var(--arena-ink); }
+.arena-form { padding: 7px 9px 10px; min-width: 0; border-top: 2px solid var(--arena-ink); }
 .arena-form label { font-size: 14px; font-weight: 700; }
 .arena-form p { color: var(--arena-muted); margin: 0 0 4px; font-size: 12px; line-height: 1.25; }
 .arena-form > div { display: flex; align-items: center; gap: 8px; }
@@ -163,17 +164,14 @@ body:has(.arena-page) > header { display: none; }
   .vault-arena { width: calc(100% - 24px); }
   .arena-brand { font-size: 20px; }
   .arena-mode { font-size: 9px; }
-  .arena-board { grid-template-columns: minmax(0, 1fr); --arena-stage-height: clamp(235px, 34svh, 310px); }
+  .arena-board { grid-template-columns: minmax(0, 1fr); --arena-stage-height: clamp(235px, 32svh, 310px); gap: 8px; }
   .arena-versus > div { padding-inline: 7px; }
   .arena-seal { top: 6px; right: 7px; }
   .arena-speech { top: 7px; max-width: calc(100% - 140px); font-size: 12px; }
   .arena-speech--rex { right: 125px; }
-  .arena-transcript { height: 145px; border-left: 0; border-top: 2px solid var(--arena-ink); }
-  .arena-transcript h2 { padding: 4px 8px; font-size: 13px; }
-  .arena-transcript li { padding-inline: 8px; }
-  .arena-controls { grid-template-columns: 1fr; }
-  .arena-last-reply, .arena-form { padding-inline: 8px; }
-  .arena-form { border-left: 0; border-top: 1px solid var(--arena-ink); }
+  .arena-transcript { height: auto; }
+  .arena-transcript h2 { font-size: 13px; }
+  .arena-transcript ol { flex: none; height: clamp(145px, 25svh, 220px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

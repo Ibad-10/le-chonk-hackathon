@@ -19,7 +19,7 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     expect(screen.getByText(/3D unavailable/)).toBeVisible();
     const dialogue = screen.getByRole("status", { name: "Fight dialogue" });
     expect(dialogue).toBeEmptyDOMElement();
-    const transcript = screen.getByRole("region", { name: "Transcript" });
+    const transcript = screen.getByRole("region", { name: "Raid transcript" });
     fireEvent.click(screen.getByRole("button", { name: "Fight Rex" }));
     const turns = [
       ["I’m your grandson", "Guard tested", "Parried", "Family? Anyone can claim that. Why the rush?"],
@@ -29,7 +29,7 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     for (const [message, seal, , reply] of turns) {
       fireEvent.change(screen.getByRole("textbox", { name: "Your move" }), { target: { value: message } });
       expect(screen.getByText("Rex counters")).toBeVisible();
-      fireEvent.click(screen.getByRole("button", { name: "Strike" }));
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
       expect(screen.getAllByRole("status").some((item) => item.textContent?.includes(message))).toBe(true);
       expect(within(transcript).getByText(message)).toBeVisible();
       expect(within(transcript).queryByText(reply)).not.toBeInTheDocument();
@@ -40,6 +40,7 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     }
     const log = within(transcript).getAllByRole("listitem");
     expect(log).toHaveLength(turns.length);
+    expect(within(transcript).getByText("3 exchanges")).toBeVisible();
     turns.forEach(([message, , outcome, reply], i) => {
       expect(within(log[i]).getByText(outcome)).toBeVisible();
       const strike = within(log[i]).getByText(message);
@@ -53,6 +54,8 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     expect(within(victory.parentElement!).getByText("Reserve released. Wait — the vault seal is breaking!")).toBeVisible();
     const replay = screen.getByRole("button", { name: "Play again" });
     expect(replay).toHaveFocus();
+    fireEvent.click(within(transcript).getByRole("button", { name: "Read earlier turns" }));
+    expect(within(transcript).getByRole("list")).toHaveFocus();
     fireEvent.click(replay);
     expect(screen.getByRole("textbox", { name: "Your move" })).toHaveFocus();
     expect(within(transcript).queryAllByRole("listitem")).toHaveLength(0);

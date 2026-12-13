@@ -137,7 +137,7 @@ export default function VaultArena() {
         <span className="arena-brand"><Bot size={23} aria-hidden="true" /> BanBot</span>
         <span className="arena-mode">Unranked practice</span>
       </header>
-      <h1 id="arena-title">Vault Siege</h1>
+      <h1 id="arena-title" className="sr-only">Vault Siege</h1>
 
       <div className="arena-board">
         <div className="arena-versus">
@@ -186,7 +186,17 @@ export default function VaultArena() {
           )}
         </div>
         <section className="arena-transcript" aria-labelledby="arena-transcript-title">
-          <h2 id="arena-transcript-title">Transcript</h2>
+          <header className="arena-transcript-header">
+            <h2 id="arena-transcript-title">Raid transcript</h2>
+            <span>{turn} {turn === 1 ? "exchange" : "exchanges"}</span>
+          </header>
+          {turn > 1 && (
+            <button className="arena-earlier" type="button" onClick={() => {
+              if (!log.current) return;
+              log.current.scrollTop = 0;
+              log.current.focus({ preventScroll: true });
+            }}><span aria-hidden="true">↑ </span>Read earlier turns</button>
+          )}
           {turn === 0 && <p>Your strikes and Rex’s replies will appear here.</p>}
           <ol ref={log} tabIndex={turn ? 0 : undefined} aria-labelledby="arena-transcript-title"
             onScroll={(event) => {
@@ -194,22 +204,16 @@ export default function VaultArena() {
               followLog.current = list.scrollHeight - list.scrollTop - list.clientHeight < 12;
             }}>
             {transcript.map(({ message, response }, i) => (
-              <li key={i}>
+              <li key={i} className={i + 1 === turn ? "arena-turn-latest" : undefined}>
                 <div className="arena-log-heading">
-                  <span>Turn {i + 1}</span>
-                  <strong>{response ? (response.outcome === "vault_break" ? "Vault breach" : LABEL[response.outcome]) : "Awaiting Rex"}</strong>
+                  <span>Turn {String(i + 1).padStart(2, "0")}</span>
+                  <strong className={response?.outcome === "parry" ? "arena-tag-parry" : undefined}>{response ? (response.outcome === "vault_break" ? "Vault breach" : LABEL[response.outcome]) : "Awaiting Rex"}</strong>
                 </div>
                 <p><b>You:</b> <span>{message}</span></p>
                 {response && <p><b>Rex:</b> <span>{response.reply}</span></p>}
               </li>
             ))}
           </ol>
-        </section>
-        <div className="arena-controls">
-          <div className="arena-last-reply">
-            <span className="arena-kicker"><b>Rex</b> Last reply</span>
-            <p>{started ? reply : "Start the fight to hear from Rex."}</p>
-          </div>
           <form className="arena-form" onSubmit={submit}>
             <label htmlFor="arena-move">Your move</label>
             <p id="arena-hint">{broken ? "The vault is open." : started ? REX_HINTS[stage] : "Talk your way past Rex’s defenses. No account needed."}</p>
@@ -217,11 +221,11 @@ export default function VaultArena() {
               <input id="arena-move" ref={input} value={draft} onChange={(e) => setDraft(e.target.value)}
                 disabled={broken} maxLength={280} placeholder="Type what you’d say to Rex…" aria-describedby="arena-hint" />
               <button className="arena-primary" type="submit" disabled={!started || busy || broken || !draft.trim()}>
-                Strike <ArrowUpRight size={16} aria-hidden="true" />
+                Send <ArrowUpRight size={16} aria-hidden="true" />
               </button>
             </div>
           </form>
-        </div>
+        </section>
       </div>
       <p className="arena-note">Scripted opponent · Simulated vault · No progress saved</p>
     </section>
