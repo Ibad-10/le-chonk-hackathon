@@ -17,9 +17,9 @@ export const GUARD: Pose = {
 const P = {
   guard: {},
   dash: { torso: [24, -8, 0], "leg-left": [-38, 0, 0], "leg-right": [34, 0, 0] },
-  jab: { torso: [16, 18, 0], "arm-right": [0, 94, -4], "leg-left": [-34, 0, 0], "leg-right": [30, 0, 0] },
-  cross: { torso: [20, -34, 0], "arm-left": [0, -96, 2], "leg-left": [-30, 0, 0], "leg-right": [36, 0, 0] },
-  overreach: { torso: [30, 44, 4], head: [6, 10, 0], "arm-right": [0, 100, 10], "leg-left": [-40, 0, 0], "leg-right": [40, 0, 0] },
+  jab: { torso: [28, 18, 0], "arm-right": [0, 94, -4], "leg-left": [-34, 0, 0], "leg-right": [30, 0, 0] },
+  cross: { torso: [30, -34, 0], "arm-left": [0, -96, 2], "leg-left": [-30, 0, 0], "leg-right": [36, 0, 0] },
+  overreach: { torso: [20, 44, 4], head: [0, 10, 0], "arm-right": [0, 100, 10], "leg-left": [-40, 0, 0], "leg-right": [40, 0, 0] },
   load: { torso: [26, -18, 0], head: [-14, 0, 0], "arm-right": [0, 46, 12], "leg-left": [-34, 0, 0], "leg-right": [30, 0, 0] },
   uppercut: { torso: [-12, 24, 0], head: [-10, 0, 0], "arm-right": [0, 82, -74], "leg-left": [-8, 0, 0], "leg-right": [6, 0, 0] },
   chamber: { torso: [-6, 0, 0], "leg-right": [-62, 0, 0], "leg-left": [-6, 0, 0], "arm-right": [0, 40, -24], "arm-left": [0, -40, 24] },
@@ -31,7 +31,7 @@ const P = {
   blockHit: { torso: [-6, 0, 0], head: [2, 0, 0], "arm-right": [0, 70, -66], "arm-left": [0, -70, 66], "leg-left": [-8, 0, 0], "leg-right": [30, 0, 0] },
   parry: { torso: [4, -36, 0], head: [4, 14, 0], "arm-left": [0, -26, -44], "arm-right": [0, 64, -40] },
   hitHead: { torso: [-26, 0, 10], head: [-32, 0, 0], "arm-right": [0, -20, -58], "arm-left": [0, 20, 58], "leg-left": [-30, 0, 0], "leg-right": [10, 0, 0] },
-  hitBody: { torso: [38, 0, 0], head: [16, 0, 0], "arm-right": [0, 40, 40], "arm-left": [0, -40, -40], "leg-left": [-8, 0, 0], "leg-right": [26, 0, 0] },
+  hitBody: { torso: [16, 0, 0], head: [22, 0, 0], "arm-right": [0, 40, 40], "arm-left": [0, -40, -40], "leg-left": [-8, 0, 0], "leg-right": [26, 0, 0] },
   stagger: { torso: [-10, 0, -8], head: [-12, 6, 0], "arm-right": [0, 24, 6], "arm-left": [0, -24, -6], "leg-left": [-26, 0, 0], "leg-right": [6, 0, 0] },
   launched: { torso: [-30, 0, 0], head: [-26, 0, 0], "arm-right": [0, -30, -80], "arm-left": [0, 30, 80], "leg-left": [-40, 0, 0], "leg-right": [-18, 0, 0] },
   downed: { torso: [-4, 0, 0], head: [-10, 12, 0], "arm-right": [0, 0, -12], "arm-left": [0, 0, 12], "leg-left": [-10, 0, 0], "leg-right": [6, 0, 0] },
@@ -50,9 +50,9 @@ export interface Exchange { player: Track; rex: Track; contacts: Contact[] }
 export interface Sample { pose: Pose; x: number; y: number; spin: number; fall: number }
 
 // Centre-to-centre distances at which strikes land on the scaled fighters.
-export const PUNCH_RANGE = 1.2;
-export const KICK_RANGE = 1.36;
-export const MIN_SEPARATION = 1.02;
+export const PUNCH_RANGE = 1.34;
+export const KICK_RANGE = 1.5;
+export const MIN_SEPARATION = 1.16;
 export const HIT_STOP: Record<ContactKind, number> = { block: 0.035, parry: 0.05, hit: 0.07, heavy: 0.09, ko: 0.15 };
 
 const k = (t: number, pose: PoseOverride, rest: Omit<Key, "t" | "pose"> = {}): Key => ({ t, pose, ...rest });
@@ -94,7 +94,7 @@ export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
       return {
         player: { after: "guard", keys: [
           k(0, P.guard, { x: at }),
-          k(0.09, P.overreach, { x: at + 0.06, ease: "snap" }),
+          k(0.09, P.overreach, { x: at + 0.02, ease: "snap" }),
           k(0.18, P.stagger, { x: at + 0.02 }),
           k(0.27, P.hitBody, { x: reach(KICK_RANGE, 0.02), y: 0.03, ease: "snap" }),
           k(0.46, P.hitBody, { x: -0.22, y: -0.03 }),
