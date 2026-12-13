@@ -33,7 +33,7 @@ from app.routes.runs import START_ERRORS, start_errors
 from app.runs import RunNotFound, RunService
 from app.voice import STT_TIMEOUT_S, VoiceService
 
-from app.ratelimit import check, limit
+from app.ratelimit import check_many, limit
 
 router = APIRouter()
 
@@ -65,8 +65,7 @@ def _own_session(service: VoiceService, session_id: str, player: Player) -> None
 
 @router.post("/voice/transcribe")
 async def transcribe_practice(request: Request, service: VoiceService = Depends(get_voice_service)) -> dict[str, str]:
-    check(request.client.host if request.client else "unknown", "transcribe")
-    check("practice", "transcribe_global")
+    check_many((request.client.host if request.client else "unknown", "transcribe"), ("practice", "transcribe_global"))
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "audio/wav":
         raise HTTPException(status_code=415, detail="Expected audio/wav")
     audio = bytearray()
