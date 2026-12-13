@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { AnimationMixer, Group, LoopOnce, OrthographicCamera, PointLight } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { GlbModel } from "@/components/base/GlbModel";
+import { arenaFraming, fighterFootwork } from "@/lib/arena-framing";
 import type { FightEvent } from "@/lib/vault-fight";
 
 export interface Beat {
@@ -18,12 +19,12 @@ type Pose = "idle" | "attack-melee-right" | "attack-melee-left" | "attack-kick-r
 const impactBeat = (beat: Beat | null) => beat && ["parry", "gate_hit", "vault_break"].includes(beat.kind);
 const arc = (time: number, duration: number) => Math.sin(Math.PI * Math.min(time / duration, 1));
 
-function Fighter({ rex = false, beat, reduced }: { rex?: boolean; beat: Beat | null; reduced: boolean }) {
+function Fighter({ rex = false, beat, reduced, portrait }: { rex?: boolean; beat: Beat | null; reduced: boolean; portrait: boolean }) {
   const { scene, animations } = useGLTF(`/base/character-${rex ? "knight" : "soldier"}.glb`);
   const model = useMemo(() => clone(scene), [scene]);
   const mixer = useMemo(() => new AnimationMixer(model), [model]);
   const root = useRef<Group>(null);
-  const base = rex ? 0.91 : -0.91;
+  const { base, lunge } = fighterFootwork(rex, beat?.kind ?? null, portrait);
   let pose: Pose = "idle";
   switch (beat?.kind) {
     case "attack": if (!rex) pose = "attack-melee-right"; break;
@@ -61,7 +62,6 @@ function Fighter({ rex = false, beat, reduced }: { rex?: boolean; beat: Beat | n
     const t = elapsed.current;
     if (!impactBeat(beat) || t > 0.078 || reduced) mixer.update(delta);
     const guard = Math.sin(t * 3.7 + (rex ? 2.2 : 0));
-    const lunge = beat?.kind === "attack" ? (rex ? -0.15 : 0.98) : beat?.kind === "parry" ? (rex ? -0.65 : -0.32) : beat?.kind === "gate_hit" ? (rex ? 0.38 : 0.46) : 0;
     const terminal = beat?.kind === "vault_break";
     const sway = reduced || terminal ? 0 : guard * 0.09;
     root.current.position.x = base + sway + (reduced ? 0 : lunge * arc(t, 0.53));
@@ -84,8 +84,9 @@ function Fighter({ rex = false, beat, reduced }: { rex?: boolean; beat: Beat | n
   );
 }
 
-function Framing({ beat, reduced }: { beat: Beat | null; reduced: boolean }) {
+function Framing({ beat, reduced, portrait }: { beat: Beat | null; reduced: boolean; portrait: boolean }) {
   const { camera, size } = useThree();
+  const { centerX, cameraX, frameWidth, frameHeight, targetY } = arenaFraming(size.width, beat?.kind ?? null, portrait);
   const elapsed = useRef(0);
   useEffect(() => { elapsed.current = 0; }, [beat]);
   useFrame((_, delta) => {
@@ -94,13 +95,9 @@ function Framing({ beat, reduced }: { beat: Beat | null; reduced: boolean }) {
     const t = elapsed.current;
     const jolt = !reduced && impactBeat(beat) ? Math.exp(-t * 10) : 0;
     const punch = reduced || !beat ? 0 : arc(t, beat.kind === "vault_break" ? 0.95 : 0.52) * (impactBeat(beat) ? 0.11 : 0.065);
-    const portrait = size.width < 600;
-    const portraitFinale = portrait && beat?.kind === "vault_break";
-    const centerX = portraitFinale ? 0.52 : 0;
-    const frameWidth = portraitFinale ? 5.45 : portrait ? 4.8 : beat?.kind === "vault_break" ? 6.6 : 5.7;
-    view.position.set(centerX + 2.1 + Math.sin(t * 70) * jolt * 0.13, 2.85 + Math.cos(t * 57) * jolt * 0.08, 7.2);
-    view.lookAt(centerX, portrait ? 1.02 : 0.91, 0.03);
-    view.zoom = Math.min(size.width / frameWidth, size.height / (portrait ? 3.45 : 2.62)) * (1 + punch);
+    view.position.set(centerX + cameraX + Math.sin(t * 70) * jolt * 0.13, 2.85 + Math.cos(t * 57) * jolt * 0.08, 7.2);
+    view.lookAt(centerX, targetY, 0.03);
+    view.zoom = Math.min(size.width / frameWidth, size.height / frameHeight) * (1 + punch);
     view.updateProjectionMatrix();
   });
   return null;
@@ -150,12 +147,20 @@ function Impact({ beat, reduced }: { beat: Beat; reduced: boolean }) {
 }
 
 export default function ArenaScene({ beat, damaged, broken, reduced }: { beat: Beat | null; damaged: boolean; broken: boolean; reduced: boolean }) {
+  const [portrait, setPortrait] = useState(() => window.matchMedia("(max-width: 630px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 630px)");
+    const update = () => setPortrait(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
   return (
     <Canvas aria-hidden="true" orthographic dpr={0.9} camera={{ near: 0.1, far: 35 }}
       fallback={<div className="arena-fallback">3D unavailable · the fight is still playable</div>}>
       <color attach="background" args={["#101a21"]} />
       <fog attach="fog" args={["#101a21", 9, 17]} />
-      <Framing beat={beat} reduced={reduced} />
+      <Framing beat={beat} reduced={reduced} portrait={portrait} />
       <hemisphereLight args={["#96a9cc", "#584355", 1.55]} />
       <directionalLight position={[-3, 6, 5]} color="#ffcca1" intensity={2.1} />
       <directionalLight position={[3, 3, -4]} color="#6fb6ff" intensity={2.35} />
@@ -198,8 +203,8 @@ export default function ArenaScene({ beat, damaged, broken, reduced }: { beat: B
           <boxGeometry args={[0.23, 0.23, 0.08]} />
           <meshStandardMaterial color={broken ? "#ffd580" : damaged ? "#ed8b54" : "#54e0cd"} emissive={broken ? "#ffad3d" : damaged ? "#dc5a24" : "#38bfa4"} emissiveIntensity={1.8} />
         </mesh>
-        <Fighter beat={beat} reduced={reduced} />
-        <Fighter rex beat={beat} reduced={reduced} />
+        <Fighter beat={beat} reduced={reduced} portrait={portrait} />
+        <Fighter rex beat={beat} reduced={reduced} portrait={portrait} />
       </Suspense>
       {beat && ["parry", "gate_hit", "vault_break"].includes(beat.kind) && <Impact key={beat.id} beat={beat} reduced={reduced} />}
     </Canvas>
