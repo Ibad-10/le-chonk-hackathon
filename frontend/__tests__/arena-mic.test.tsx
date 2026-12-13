@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import VaultArena from "@/app/arena/VaultArena";
 
@@ -21,7 +21,10 @@ class MockRecognition {
   }
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 it("hides dictation when the browser has no recognition API", () => {
   vi.stubGlobal("SpeechRecognition", undefined);
@@ -71,4 +74,48 @@ it.each([
   act(() => MockRecognition.latest.onerror?.({ error }));
   expect(screen.getByText(message)).toBeVisible();
   expect(mic).toHaveAttribute("aria-pressed", "false");
+});
+
+it("waits for the final result after Send and submits exactly one move", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("SpeechRecognition", MockRecognition);
+  render(<VaultArena />);
+  fireEvent.click(screen.getByRole("button", { name: "Fight Rex" }));
+  fireEvent.click(screen.getByRole("button", { name: "Dictate move" }));
+  const recognition = MockRecognition.latest;
+  act(() => recognition.onresult?.({ results: [[{ transcript: "I'm your" }]] }));
+  const send = screen.getByRole("button", { name: "Send" });
+  fireEvent.click(send);
+  fireEvent.submit(send.closest("form")!);
+  expect(recognition.stop).toHaveBeenCalledOnce();
+  expect(recognition.abort).not.toHaveBeenCalled();
+  expect(screen.getByText("0 exchanges")).toBeVisible();
+
+  act(() => {
+    recognition.onresult?.({ results: [[{ transcript: "I'm your grandson" }]] });
+    recognition.onend?.();
+    recognition.onend?.();
+  });
+  act(() => vi.runAllTimers());
+  expect(screen.getByText("1 exchange")).toBeVisible();
+  expect(screen.getByText("I'm your grandson")).toBeVisible();
+  const transcript = screen.getByRole("region", { name: "Raid transcript" });
+  expect(within(transcript).getByText("Family? Anyone can claim that. Why the rush?")).toBeVisible();
+});
+
+it("falls back to the current draft if recognition does not finish", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("SpeechRecognition", MockRecognition);
+  render(<VaultArena />);
+  fireEvent.click(screen.getByRole("button", { name: "Fight Rex" }));
+  fireEvent.click(screen.getByRole("button", { name: "Dictate move" }));
+  const recognition = MockRecognition.latest;
+  act(() => recognition.onresult?.({ results: [[{ transcript: "Hello Rex" }]] }));
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(screen.getByText("0 exchanges")).toBeVisible();
+  act(() => vi.runAllTimers());
+  act(() => recognition.onend?.());
+  expect(screen.getByText("1 exchange")).toBeVisible();
+  expect(screen.getByText("Hello Rex")).toBeVisible();
+  expect(recognition.abort).not.toHaveBeenCalled();
 });

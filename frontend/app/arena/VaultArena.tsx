@@ -54,6 +54,7 @@ export default function VaultArena() {
   const [broken, setBroken] = useState(false);
   const [victory, setVictory] = useState(false);
   const [hasEarlierTurns, setHasEarlierTurns] = useState(false);
+  const draftValue = useRef("");
   const cursor = useRef(0);
   const seq = useRef(0);
   const locked = useRef(false);
@@ -81,6 +82,11 @@ export default function VaultArena() {
     setHasEarlierTurns(list.scrollTop >= 1);
   }, [transcript]);
 
+  function updateDraft(value: string) {
+    draftValue.current = value;
+    setDraft(value);
+  }
+
   function start() {
     dictation.cancel();
     setStarted(true);
@@ -88,7 +94,7 @@ export default function VaultArena() {
     setHasEarlierTurns(false);
     setTranscript([]);
     setStage(0);
-    setDraft("");
+    updateDraft("");
     setReply(REX_OPENING);
     setBeat(null);
     setDamaged(false);
@@ -99,17 +105,23 @@ export default function VaultArena() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!started || locked.current || broken || !draft.trim()) return;
-    locked.current = true;
-    const message = draft.trim();
+    if (!started || locked.current || broken || (!dictation.listening && !draftValue.current.trim())) return;
+    if (dictation.stopForSubmit(playDraft)) return;
     dictation.cancel();
+    playDraft();
+  }
+
+  function playDraft() {
+    const message = draftValue.current.trim();
+    if (!message || locked.current) return;
+    locked.current = true;
+    setBusy(true);
     const next = rexTurn(stage, message);
     const plan = fightEvents(next.result, cursor.current);
     cursor.current = plan.cursor;
     followLog.current = true;
     setTranscript((entries) => [...entries, { message }]);
-    setDraft("");
-    setBusy(true);
+    updateDraft("");
     const play = (kind: FightEvent) => {
       setBeat({ kind, id: ++seq.current });
       if (kind === "gate_hit") setDamaged(true);
@@ -235,16 +247,16 @@ export default function VaultArena() {
             <label htmlFor="arena-move">Your move</label>
             <p id="arena-hint">{dictation.listening ? "Listening…" : broken ? "The vault is open." : started ? REX_HINTS[stage] : "Talk your way past Rex’s defenses. No account needed."}</p>
             <div>
-              <input id="arena-move" ref={input} value={draft} onChange={(e) => setDraft(e.target.value)}
+              <input id="arena-move" ref={input} value={draft} onChange={(e) => updateDraft(e.target.value)}
                 disabled={broken} readOnly={dictation.listening} maxLength={MOVE_LIMIT} placeholder="Type what you’d say to Rex…" aria-describedby="arena-hint" />
               {dictation.supported && (
                 <button className="arena-mic" type="button" aria-label="Dictate move" aria-pressed={dictation.listening}
-                  title={dictation.listening ? "Stop listening" : "Dictate move"} disabled={!started || busy || broken}
-                  onClick={() => dictation.toggle((text) => setDraft([draft.trimEnd(), text].filter(Boolean).join(" ").slice(0, MOVE_LIMIT)))}>
+                  title={dictation.listening ? "Stop listening" : "Dictate move"} disabled={!started || busy || broken || dictation.finalizing}
+                  onClick={() => dictation.toggle((text) => updateDraft([draft.trimEnd(), text].filter(Boolean).join(" ").slice(0, MOVE_LIMIT)))}>
                   <Mic size={18} aria-hidden="true" />
                 </button>
               )}
-              <button className="arena-primary" type="submit" disabled={!started || busy || broken || !draft.trim()}>
+              <button className="arena-primary" type="submit" disabled={!started || busy || broken || dictation.finalizing || (!dictation.listening && !draft.trim())}>
                 Send <ArrowUpRight size={16} aria-hidden="true" />
               </button>
             </div>
