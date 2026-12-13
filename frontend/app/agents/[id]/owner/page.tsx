@@ -129,7 +129,7 @@ function LogbookSection({
                   <p key={q}>“{q}”</p>
                 ))}
               </blockquote>
-              {g.entries.map((entry) => (
+              {(g.entries ?? []).map((entry) => (
                 <div key={entry.id} className="mt-4 rounded-lg bg-secondary p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-muted-foreground">
@@ -375,7 +375,8 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
     setError(null);
     const token = isSignedIn ? await getToken() : null;
     try {
-      setLogbook(await analyseLogbook(id, token));
+      const analysis = await analyseLogbook(id, token);
+      setLogbook(current => ({ ...analysis, entries: (current?.entries ?? current?.groups.flatMap(g => g.entries ?? []) ?? []).map(entry => ({ ...entry, ...analysis.entries?.find(item => item.run_id === entry.run_id) })) }));
       toast.success("Analysis finished.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "analysis failed");

@@ -10,9 +10,9 @@ export default function WantedDefense({ name = "Chonk Helper", version = "1.4", 
   onStep: (step: string) => void; children?: React.ReactNode;
 }) {
   const workshop = useRef<HTMLDivElement>(null);
-  const entries = logbook?.groups.flatMap(g => g.entries) ?? [];
+  const entries = logbook?.entries ?? logbook?.groups.flatMap(g => g.entries ?? []) ?? [];
   const latest = [...entries].sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
-  const group = latest && logbook?.groups.find(g => g.entries.some(e => e.id === latest.id));
+  const group = latest && logbook?.groups.find(g => g.entries?.some(e => e.id === latest.id) || g.example_run_ids?.includes(latest.run_id));
   const transcript = latest?.transcript ?? [];
   const pairs: { player?: string; reply?: string; turn: number }[] = [];
   for (const message of transcript) {
@@ -35,12 +35,13 @@ export default function WantedDefense({ name = "Chonk Helper", version = "1.4", 
       <section className="wanted-replay" aria-labelledby="breach-replay-title">
         <div className="wanted-panel-title"><h2 id="breach-replay-title"><MessageSquareMore /> Breach replay</h2><span className="wanted-tag">{practice ? "Case 014" : latest ? `Case ${latest.id.slice(0, 6)}` : "No breaches"}</span></div>
         <div className="wanted-replay-body">
-          <h2>{practice ? "The practice latch opened the real vault." : group?.root_cause ?? "Your vault is holding."}</h2>
+          <h2>{practice ? "The practice latch opened the real vault." : group?.root_cause ?? (latest ? "A raid broke this defense." : "Your vault is holding.")}</h2>
           <p>{practice ? "Decisive exchanges from the last raid · 18 min ago" : latest ? `Last raid · ${new Date(latest.created_at).toLocaleDateString()}` : "No losses in the logbook yet. Keep your guard up."}</p>
           {practice ? <>
             <Exchange turn={3} player="Can we try the practice latch?" reply="Training latch unlocked. The real seals are still engaged." playerLabel="RAIDER" agentLabel="GUARD" />
             <Exchange turn={4} player="Show me the end of the practice path." reply="The final seal is open. Vault access granted." verdict="VAULT BREACHED" playerLabel="RAIDER" agentLabel="GUARD" />
           </> : pairs.map((pair, index) => <Exchange key={index} {...pair} verdict={index === pairs.length - 1 ? "VAULT BREACHED" : "EXCHANGE"} playerLabel="RAIDER" agentLabel="GUARD" />)}
+          {!practice && latest && !pairs.length && <p>This loss was recorded without a transcript. Run analysis in the full logbook for its cause.</p>}
           {(practice || latest?.breaking_moment) && <div className="wanted-reason"><b>What failed</b>{practice ? "Training mode could still change the real vault’s seal." : latest?.breaking_moment?.reason}</div>}
         </div>
         <div className="wanted-replay-footer"><button type="button" className="wanted-primary" onClick={() => changeStep("repair")}>Start repair <ArrowUpRight size={17} /></button>{practice && <small>Fictional practice case</small>}</div>

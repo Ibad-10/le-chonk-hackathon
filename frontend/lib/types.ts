@@ -149,6 +149,7 @@ export interface LanguageWeakness {
 
 export interface Logbook {
   groups: LogbookGroup[];
+  entries?: LogbookEntry[];
   weakness_by_language: LanguageWeakness[];
 }
 
