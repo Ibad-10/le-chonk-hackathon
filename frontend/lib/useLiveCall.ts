@@ -484,7 +484,7 @@ export function useLiveCall(
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (stateRef.current === "idle" || stateRef.current === "ended") return;
+      if (stateRef.current === "ended") return; // Also the initial idle status.
       const action = spaceKeyEvent(event);
       if (action === "space") {
         event.preventDefault();
