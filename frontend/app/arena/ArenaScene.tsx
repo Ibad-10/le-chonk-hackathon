@@ -27,6 +27,7 @@ const HIT_FLASH: Record<ContactKind, { size: number; jolt: number; gold: boolean
   ko: { size: 1.7, jolt: 1.6, gold: true },
 };
 const ease = (u: number) => { const v = Math.min(Math.max(u, 0), 1); return v * v * (3 - 2 * v); };
+const IMPACT_SLOTS = 2;
 const stillTime = (move: Exchange, track: Track) => move.contacts.length ? Math.max(...move.contacts.map((c) => c.t)) + 0.03 : trackEnd(track);
 const fighterZ = (rex: boolean) => rex ? 0.12 : 0.82;
 
@@ -133,8 +134,9 @@ function Impact({ move, contact, position, reduced }: { move: Exchange; contact:
     group.current.visible = progress < 1;
   });
   return (
+    <>
+    <pointLight ref={flash} position={position} color={gold ? "#ffb554" : "#5ff0ff"} intensity={0} distance={3.4} />
     <group ref={group} position={position} visible={false}>
-      <pointLight ref={flash} color={gold ? "#ffb554" : "#5ff0ff"} intensity={0} distance={3.4} />
       {!gold && <mesh rotation={[0, 0.25, 0]} scale={size}>
         <ringGeometry args={[0.16, 0.24, 6]} />
         <meshBasicMaterial color="#65ebff" transparent opacity={0.95} />
@@ -148,6 +150,7 @@ function Impact({ move, contact, position, reduced }: { move: Exchange; contact:
       ))}
       </group>
     </group>
+    </>
   );
 }
 
@@ -221,9 +224,13 @@ export default function ArenaScene({ beat, damaged, broken, reduced }: { beat: B
         <Fighter move={move} reduced={reduced} base={base} />
         <Fighter rex move={move} reduced={reduced} base={-base} />
       </Suspense>
-      {move && beat && move.contacts.map((contact, i) => (
-        <Impact key={`${beat.id}-${i}`} move={move} contact={contact} position={contactPoint(move, contact, -base)} reduced={reduced} />
-      ))}
+      {/* A fixed number of always-visible flash lights, so a contact never changes the light count and recompiles shaders mid-fight. */}
+      {Array.from({ length: IMPACT_SLOTS }, (_, i) => {
+        const contact = move?.contacts[i];
+        return move && beat && contact
+          ? <Impact key={`${beat.id}-${i}`} move={move} contact={contact} position={contactPoint(move, contact, -base)} reduced={reduced} />
+          : <pointLight key={`idle-${i}`} intensity={0} />;
+      })}
     </Canvas>
   );
 }
