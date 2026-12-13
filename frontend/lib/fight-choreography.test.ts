@@ -55,6 +55,12 @@ it("varies the landed hit between an uppercut and a spinning kick", () => {
   expect(sampleTrack(spin.player, 0.2).spin).toBe(360);
 });
 
+it("spins the spinning kick one full turn forward without unwinding", () => {
+  const { player } = exchange("gate_hit", GAPS.desktop, 1);
+  const spins = Array.from({ length: 21 }, (_, i) => sampleTrack(player, i * 0.01).spin);
+  spins.slice(1).forEach((spin, i) => expect(spin).toBeGreaterThanOrEqual(spins[i]));
+});
+
 it("freezes the clock on each contact for its hit-stop", () => {
   const { contacts } = exchange("attack", GAPS.desktop);
   const [first, second] = contacts;

@@ -215,7 +215,7 @@ export function sampleTrack(track: Track, t: number): Sample {
   if (next === -1) return keys[keys.length - 1];
   const a = keys[next - 1], b = keys[next];
   const u = (b.ease === "snap" ? snap : smooth)((t - a.t) / (b.t - a.t));
-  return blendSample(a, b, u);
+  return { ...blendSample(a, b, u), spin: mix(a.spin, b.spin, u) };
 }
 
 export function blendSample(a: Sample, b: Sample, u: number): Sample {
