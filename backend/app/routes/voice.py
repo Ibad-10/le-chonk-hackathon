@@ -65,8 +65,8 @@ def _own_session(service: VoiceService, session_id: str, player: Player) -> None
 
 @router.post("/voice/transcribe")
 async def transcribe_practice(request: Request, service: VoiceService = Depends(get_voice_service)) -> dict[str, str]:
-    check("practice", "transcribe_global")
     check(request.client.host if request.client else "unknown", "transcribe")
+    check("practice", "transcribe_global")
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "audio/wav":
         raise HTTPException(status_code=415, detail="Expected audio/wav")
     audio = bytearray()

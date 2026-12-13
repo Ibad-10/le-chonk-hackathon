@@ -78,3 +78,15 @@ def test_practice_transcribe_hides_upstream_errors(voice):
     res = send(client, clip())
     assert res.status_code == 502
     assert res.json() == {"detail": "Transcription unavailable"}
+
+
+def test_ip_rejection_does_not_charge_shared_quota(voice, monkeypatch):
+    client, post = voice
+    monkeypatch.setenv("RATE_TRANSCRIBE_PER_MIN", "1")
+    monkeypatch.setenv("RATE_TRANSCRIBE_GLOBAL_PER_MIN", "2")
+    other = TestClient(client.app, client=("192.0.2.1", 50000))
+
+    assert send(client, clip()).status_code == 200
+    assert send(client, clip()).status_code == 429
+    assert send(other, clip()).status_code == 200
+    assert post.await_count == 2
