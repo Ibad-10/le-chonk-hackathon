@@ -61,7 +61,7 @@ function Fighter({ rex = false, move, reduced, base }: { rex?: boolean; move: Ex
       const [x, y, z] = target.pose[name];
       bone?.rotation.set(x * DEG, y * DEG, z * DEG);
     }
-    root.current.position.set(base + dir * target.x, 0.025 + Math.max(target.y, -0.1), fighterZ(rex));
+    root.current.position.set(base + dir * target.x, 0.025 + Math.max(target.y, -0.1), fighterZ(rex) + target.z);
     root.current.rotation.y = (rex ? -1.15 : 1.15) + target.spin * DEG;
     body.current.rotation.x = target.fall * DEG;
     body.current.position.y = target.fall < -45 ? 0.12 * Math.sin(-target.fall * DEG) : 0;

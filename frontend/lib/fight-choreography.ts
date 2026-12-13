@@ -42,12 +42,12 @@ const P = {
 } satisfies Record<string, PoseOverride>;
 
 type Ease = "snap" | "smooth";
-export interface Key { t: number; pose: PoseOverride; x?: number; y?: number; spin?: number; fall?: number; ease?: Ease }
+export interface Key { t: number; pose: PoseOverride; x?: number; y?: number; z?: number; spin?: number; fall?: number; ease?: Ease }
 export interface Track { keys: Key[]; after: "guard" | "hold" }
 export type ContactKind = "block" | "parry" | "hit" | "heavy" | "ko";
 export interface Contact { t: number; target: "player" | "rex"; kind: ContactKind; height: number }
 export interface Exchange { player: Track; rex: Track; contacts: Contact[] }
-export interface Sample { pose: Pose; x: number; y: number; spin: number; fall: number }
+export interface Sample { pose: Pose; x: number; y: number; z: number; spin: number; fall: number }
 
 // Centre-to-centre distances at which strikes land on the scaled fighters.
 export const PUNCH_RANGE = 1.34;
@@ -104,11 +104,11 @@ export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
         rex: { after: "guard", keys: [
           k(0, P.block, { x: -0.14 }),
           k(0.09, P.parry, { x: -0.12, ease: "snap" }),
-          k(0.18, P.load, { x: -0.06 }),
-          k(0.27, P.cross, { x: 0.02, ease: "snap" }),
-          k(0.42, P.cross, { x: 0.02 }),
-          k(0.6, P.taunt, { x: -0.02 }),
-          k(0.9, P.guard, { x: 0 }),
+          k(0.18, P.load, { x: -0.06, z: 0.3 }),
+          k(0.27, P.cross, { x: 0.02, z: 0.42, ease: "snap" }),
+          k(0.42, P.cross, { x: 0.02, z: 0.42 }),
+          k(0.6, P.taunt, { x: -0.02, z: 0.1 }),
+          k(0.9, P.guard, { x: 0, z: 0 }),
         ] },
         contacts: [
           { t: 0.09, target: "rex", kind: "parry", height: 1.15 },
@@ -197,10 +197,10 @@ const full = (pose: PoseOverride): Pose => ({ ...GUARD, ...pose });
 
 /** Root values carry over from the previous key when a key leaves them out. */
 function resolved(keys: Key[]) {
-  let x = 0, y = 0, spin = 0, fall = 0;
+  let x = 0, y = 0, z = 0, spin = 0, fall = 0;
   return keys.map((key) => {
-    x = key.x ?? x; y = key.y ?? y; spin = key.spin ?? spin; fall = key.fall ?? fall;
-    return { t: key.t, pose: full(key.pose), x, y, spin, fall, ease: key.ease ?? "smooth" };
+    x = key.x ?? x; y = key.y ?? y; z = key.z ?? z; spin = key.spin ?? spin; fall = key.fall ?? fall;
+    return { t: key.t, pose: full(key.pose), x, y, z, spin, fall, ease: key.ease ?? "smooth" };
   });
 }
 
@@ -222,7 +222,7 @@ export function blendSample(a: Sample, b: Sample, u: number): Sample {
   const pose = {} as Record<Bone, Euler>;
   for (const bone of BONES) pose[bone] = [0, 1, 2].map((i) => mix(a.pose[bone][i], b.pose[bone][i], u)) as unknown as Euler;
   const turn = ((((b.spin - a.spin) % 360) + 540) % 360) - 180;
-  return { pose, x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), spin: a.spin + turn * u, fall: mix(a.fall, b.fall, u) };
+  return { pose, x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), z: mix(a.z, b.z, u), spin: a.spin + turn * u, fall: mix(a.fall, b.fall, u) };
 }
 
 /** Light fighting-stance bounce while nobody is striking: no strikes, no lunges. */
@@ -239,6 +239,7 @@ export function guardIdle(t: number, rex: boolean): Sample {
     },
     x: Math.sin(phase / 3) * 0.035,
     y: Math.abs(bob) * 0.025 - 0.012,
+    z: 0,
     spin: 0,
     fall: 0,
   };
