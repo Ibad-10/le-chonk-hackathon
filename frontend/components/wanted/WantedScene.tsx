@@ -3,9 +3,10 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { AnimationMixer, DoubleSide, Group, Mesh, MeshStandardMaterial, OrthographicCamera } from "three";
+import { Group, Mesh, MeshStandardMaterial, OrthographicCamera, PointLight } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { usePrefersReducedMotion } from "@/components/base/usePrefersReducedMotion";
+import { BONES, blendSample, choreoTime, exchange, guardIdle, sampleTrack, trackEnd, type Exchange, type FightKind, type Sample } from "@/lib/fight-choreography";
 
 // Clone materials as well as skeletons: never recolor the shared /base assets.
 function sceneModel(scene: Group, character = false) {
@@ -36,24 +37,87 @@ function VaultAsset({ model }: { model: string }) {
   return <primitive object={styled} />;
 }
 
+const DEG = Math.PI / 180;
+// While a sent move is waiting on the guard's reply, trade the same exchanges as the arena: a blocked combo, then a parried counter.
+const LOOP: FightKind[] = ["attack", "parry"];
+const MOVES = LOOP.map(kind => exchange(kind, 1.8));
+const LOOP_S = 1.3;
+const ease = (u: number) => { const v = Math.min(Math.max(u, 0), 1); return v * v * (3 - 2 * v); };
+const stillTime = (move: Exchange) => Math.max(...move.contacts.map(c => c.t)) + 0.03;
+
+function loopAt(elapsed: number, reduced: boolean) {
+  const n = reduced ? 0 : Math.floor(elapsed / LOOP_S);
+  const move = MOVES[n % MOVES.length];
+  return { n, move, t: reduced ? stillTime(move) : choreoTime(elapsed - n * LOOP_S, move.contacts) };
+}
+
 function Fighter({ guard = false, defending = false, active = false, beat = 0, reduced = false }: { guard?: boolean; defending?: boolean; active?: boolean; beat?: number; reduced?: boolean }) {
-  const { scene, animations } = useGLTF(`/base/character-${guard ? "knight" : "soldier"}.glb`);
+  const { scene } = useGLTF(`/base/character-${guard ? "knight" : "soldier"}.glb`);
   const model = useMemo(() => sceneModel(scene, true), [scene]);
-  const mixer = useMemo(() => new AnimationMixer(model), [model]);
+  const bones = useMemo(() => BONES.map(name => [name, model.getObjectByName(name)] as const), [model]);
   const root = useRef<Group>(null);
   const elapsed = useRef(0);
-  useEffect(() => {
-    const pose = animations.find(a => a.name === (active && !defending ? guard ? "attack-melee-left" : "attack-melee-right" : "idle"));
-    if (pose) { const action = mixer.clipAction(pose); action.play(); if (reduced) { action.time = pose.duration * 0.45; action.paused = true; mixer.update(0); } }
-    return () => { mixer.stopAllAction(); mixer.uncacheRoot(model); };
-  }, [mixer, model, animations, guard, defending, active, reduced]);
-  useEffect(() => { elapsed.current = 0; }, [beat, active]);
-  useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
-    if (!reduced) { elapsed.current += dt; mixer.update(dt * 0.65); }
-    if (root.current && !defending) root.current.position.x = (guard ? 0.9 : -0.9) + (active && !reduced ? Math.sin(elapsed.current * 2.8) * (guard ? -0.08 : 0.1) : 0);
+  const last = useRef<Sample>(guardIdle(0, guard));
+  const from = useRef<Sample | null>(null);
+  const fighting = active && !defending;
+  const base = defending ? -0.35 : guard ? 0.9 : -0.9;
+  const z = defending ? 0.6 : guard ? 0.25 : 0.95;
+  const facing = defending ? 2.6 : guard ? -1.15 : 1.15;
+  useEffect(() => { from.current = last.current; elapsed.current = 0; }, [fighting, beat]);
+  useFrame(({ clock }, delta) => {
+    if (!root.current) return;
+    elapsed.current += Math.min(delta, 0.05);
+    const idle = reduced ? { ...guardIdle(0, guard), x: 0, y: 0 } : guardIdle(clock.elapsedTime, guard);
+    let target = idle;
+    if (fighting) {
+      const { n, move, t } = loopAt(elapsed.current, reduced);
+      const track = guard ? move.rex : move.player;
+      target = sampleTrack(track, t);
+      if (!reduced) target = blendSample(target, idle, ease((t - trackEnd(track)) / 0.3));
+      if (!reduced && n === 0 && from.current) target = blendSample(from.current, target, ease(t / 0.07));
+    } else if (!reduced && from.current) target = blendSample(from.current, idle, ease(elapsed.current / 0.25));
+    last.current = target;
+    for (const [name, bone] of bones) {
+      const [x, y, r] = target.pose[name];
+      bone?.rotation.set(x * DEG, y * DEG, r * DEG);
+    }
+    const dir = guard ? -1 : 1;
+    root.current.position.set(base + (defending ? 0 : dir * target.x), 0.03 + Math.max(target.y, -0.1), z + (defending ? 0 : target.z));
+    root.current.rotation.y = facing + (defending ? 0 : target.spin * DEG);
   });
-  return <group ref={root} position={[defending ? -0.35 : guard ? 0.9 : -0.9, 0.03, 0.6]} rotation={[0, defending ? 2.6 : guard ? -1.1 : 1.05, 0]} scale={2.7}><primitive object={model} /></group>;
+  return <group ref={root} position={[base, 0.03, z]} rotation={[0, facing, 0]} scale={2.7}><primitive object={model} /></group>;
+}
+
+/** Always mounted (zero intensity between hits) so a contact never adds a light and recompiles shaders. */
+function ContactFlash({ active, beat, reduced }: { active: boolean; beat: number; reduced: boolean }) {
+  const light = useRef<PointLight>(null);
+  const spark = useRef<Mesh>(null);
+  const elapsed = useRef(0);
+  useEffect(() => { elapsed.current = 0; }, [active, beat]);
+  useFrame((_, delta) => {
+    if (!light.current || !spark.current) return;
+    elapsed.current += Math.min(delta, 0.05);
+    let glow = 0;
+    if (active && !reduced) {
+      const { move, t } = loopAt(elapsed.current, false);
+      for (const contact of move.contacts) {
+        const u = 1 - (t - contact.t) / 0.14;
+        if (u > 0 && u <= 1 && u > glow) {
+          glow = u;
+          light.current.position.set(contact.target === "rex" ? 0.45 : -0.45, contact.height, 0.95);
+          light.current.color.set(contact.kind === "hit" ? "#ffb554" : "#e8f4ff");
+        }
+      }
+    }
+    light.current.intensity = glow * 7;
+    spark.current.position.copy(light.current.position);
+    spark.current.scale.setScalar(0.05 + glow * 0.2);
+    spark.current.visible = glow > 0;
+  });
+  return <>
+    <pointLight ref={light} intensity={0} distance={2.6} />
+    <mesh ref={spark} visible={false} rotation={[0.6, 0.4, 0.8]}><octahedronGeometry args={[1, 0]} /><meshBasicMaterial color="#fff3d2" transparent opacity={0.9} depthWrite={false} /></mesh>
+  </>;
 }
 
 function CameraFrame({ defending, hero }: { defending: boolean; hero: boolean }) {
@@ -99,6 +163,6 @@ export default function WantedScene({ defending = false, hero = false, active = 
       <Fighter guard defending={defending} active={active} beat={beat} reduced={reduced || prefersReducedMotion} />
       {defending && <mesh position={[0.65, 0.22, 0.85]}><boxGeometry args={[0.55, 0.45, 0.5]} /><meshStandardMaterial color="#857b69" /></mesh>}
     </Suspense>
-    {active && !defending && [0.68, 0.75, 0.83, 0.92].map((radius, i) => <mesh key={radius} position={[-0.12, 0.84, 1.25]} rotation={[0.18, 0.1, -0.95 + i * 0.04]}><ringGeometry args={[radius, radius + (i === 0 ? 0.065 : 0.018), 48, 1, 0, 2.9]} /><meshBasicMaterial color="#fff0c6" transparent opacity={0.85 - i * 0.16} side={DoubleSide} depthWrite={false} /></mesh>)}
+    {!defending && <ContactFlash active={active} beat={beat} reduced={reduced || prefersReducedMotion} />}
   </Canvas></SceneBoundary>;
 }
