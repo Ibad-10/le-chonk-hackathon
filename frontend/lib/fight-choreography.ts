@@ -104,15 +104,15 @@ export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
         rex: { after: "guard", keys: [
           k(0, P.block, { x: -0.14 }),
           k(0.09, P.parry, { x: -0.12, ease: "snap" }),
-          k(0.18, P.load, { x: -0.06, z: 0.3 }),
-          k(0.27, P.cross, { x: 0.02, z: 0.42, ease: "snap" }),
-          k(0.42, P.cross, { x: 0.02, z: 0.42 }),
-          k(0.6, P.taunt, { x: -0.02, z: 0.1 }),
+          k(0.18, P.load, { x: -0.02, z: 0.4 }),
+          k(0.27, P.cross, { x: 0.08, z: 0.62, ease: "snap" }),
+          k(0.42, P.cross, { x: 0.08, z: 0.62 }),
+          k(0.6, P.taunt, { x: -0.02, z: 0.2 }),
           k(0.9, P.guard, { x: 0, z: 0 }),
         ] },
         contacts: [
           { t: 0.09, target: "rex", kind: "parry", height: 1.15 },
-          { t: 0.27, target: "player", kind: "hit", height: 1.3 },
+          { t: 0.27, target: "player", kind: "hit", height: 1.05 },
         ],
       };
     }
