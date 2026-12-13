@@ -108,7 +108,7 @@ export default function VaultArena() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!started || locked.current || broken || requestingMic || (!listening && !transcribing && !draftValue.current.trim())) return;
+    if (!started || locked.current || broken || (!listening && !transcribing && !draftValue.current.trim())) return;
     if (dictation.stopForSubmit(playDraft)) return;
     dictation.cancel();
     playDraft();
@@ -259,7 +259,7 @@ export default function VaultArena() {
                   <Mic size={18} aria-hidden="true" />
                 </button>
               )}
-              <button className="arena-primary" type="submit" disabled={!started || busy || broken || requestingMic || dictation.finalizing || (!listening && !transcribing && !draft.trim())}>
+              <button className="arena-primary" type="submit" disabled={!started || busy || broken || dictation.finalizing || (!listening && !transcribing && !draft.trim())}>
                 Send <ArrowUpRight size={16} aria-hidden="true" />
               </button>
             </div>

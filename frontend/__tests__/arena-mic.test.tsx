@@ -121,6 +121,26 @@ it("reports microphone permission denial", async () => {
   expect(upload).not.toHaveBeenCalled();
 });
 
+it("sends a typed draft during the permission prompt and discards the late stream", async () => {
+  let grant!: (stream: unknown) => void;
+  getUserMedia.mockImplementationOnce(() => new Promise((resolve) => { grant = resolve; }));
+  const previousRecorder = Recorder.latest;
+  const mic = fight();
+  fireEvent.click(mic);
+  expect(screen.getByText("Opening microphone…")).toBeVisible();
+  fireEvent.change(screen.getByRole("textbox", { name: "Your move" }), { target: { value: "Typed move" } });
+  const send = screen.getByRole("button", { name: "Send" });
+  expect(send).toBeEnabled();
+  fireEvent.click(send);
+  const transcript = screen.getByRole("region", { name: "Raid transcript" });
+  expect(within(transcript).getByText("Typed move")).toBeVisible();
+  await act(async () => grant({ getTracks: () => [{ stop: stopTrack }] }));
+  expect(stopTrack).toHaveBeenCalledOnce();
+  expect(Recorder.latest).toBe(previousRecorder);
+  expect(upload).not.toHaveBeenCalled();
+  expect(within(transcript).getByText("1 exchange")).toBeVisible();
+});
+
 it("falls back to the current draft on timeout and ignores a late backend reply", async () => {
   vi.useFakeTimers();
   let resolve!: (res: Response) => void;
