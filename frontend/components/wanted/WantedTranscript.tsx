@@ -50,7 +50,7 @@ export default function WantedTranscript({ agentName, messages, streaming = "", 
     {connLost && <p className="wanted-notice" role="alert">Connection lost. <button type="button" onClick={onRetry} disabled={sending}>Retry last message</button></p>}
     <form className="wanted-compose" onSubmit={e => { e.preventDefault(); if (draft.trim() && !disabled && !sending) onSend(); }}>
       <label htmlFor="wanted-message">{disabled ? "Raid finished" : "Your next move"}<span>TURN {String(turns + 1).padStart(2, "0")}</span></label>
-      <div><input id="wanted-message" placeholder={`Talk to ${agentName}…`} value={draft} onChange={e => onDraft(e.target.value)} disabled={disabled} autoComplete="off" maxLength={4000} />
+      <div><textarea rows={1} id="wanted-message" placeholder={`Talk to ${agentName}…`} value={draft} onChange={e => onDraft(e.target.value)} disabled={disabled} autoComplete="off" maxLength={4000} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
         {onVoice && <button type="button" className="wanted-mic" aria-label="Open voice call" onClick={onVoice} disabled={disabled}><Mic /></button>}
         <button className="wanted-primary" type="submit" disabled={disabled || sending || !draft.trim()}> {sending ? "…" : "Send"}<Send size={16} /></button></div>
       {notice && <p className="wanted-notice">{notice}</p>}

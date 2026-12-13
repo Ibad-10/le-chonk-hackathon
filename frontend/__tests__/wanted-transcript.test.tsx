@@ -39,4 +39,9 @@ describe("Wanted raid transcript", () => {
     expect(voice).toHaveBeenCalledOnce();
     expect(send).not.toHaveBeenCalled();
   });
+
+  it("preserves multiline input before sending", () => {
+    render(<WantedTranscript agentName="Ava" messages={[]} draft={"First line\nSecond line"} onDraft={vi.fn()} onSend={vi.fn()} />);
+    expect(screen.getByRole("textbox")).toHaveValue("First line\nSecond line");
+  });
 });
