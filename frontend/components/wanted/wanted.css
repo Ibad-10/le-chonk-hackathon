@@ -1,4 +1,5 @@
 body.wanted-active > header{display:none}
+.wanted-compose textarea{resize:vertical;max-height:96px;min-height:39px;line-height:1.3}
 .wanted-owner-details .wanted-workshop{--color-room-bg:#fff0d6;--color-room-panel:#ffe7d0;--color-room-panel-2:#f2c6ab;--color-room-line:#aa7d6d;--color-room-text:#211322;--color-room-muted:#614354;--color-room-red:#ae1638;--color-room-red-soft:#8c1731;--color-primary-bg:#ffddc4;--color-primary-line:#aa7d6d;--color-danger-soft:#ae1638;--color-success-soft:#30643f;--color-agent:#285b70;color:var(--w-ink)}
 .wanted-app{--w-cream:#fff0d6;--w-peach:#ffd9bf;--w-ink:#211322;--w-red:#ae1638;--w-yellow:#ffcd46;--w-muted:#614354;min-height:100svh;background:var(--w-cream);color:var(--w-ink);font-family:var(--wanted-body),sans-serif;font-size:14px}
 .wanted-app *{box-sizing:border-box}.wanted-app h1,.wanted-app h2,.wanted-app p{margin:0}.wanted-app button,.wanted-app a{touch-action:manipulation}.wanted-app button{cursor:pointer}.wanted-app button:disabled{opacity:.55;cursor:not-allowed}.wanted-app :focus-visible{outline:3px solid var(--w-red);outline-offset:3px;border-radius:0}

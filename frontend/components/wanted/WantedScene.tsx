@@ -20,7 +20,7 @@ function sceneModel(scene: Group, character = false) {
       material.onBeforeCompile = shader => {
         shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
           float wantedLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-          diffuseColor.rgb = mix(vec3(wantedLuma), diffuseColor.rgb, 0.12) * vec3(${character ? "0.92, 0.88, 0.8" : "0.34, 0.3, 0.28"});`);
+          diffuseColor.rgb = mix(vec3(wantedLuma), diffuseColor.rgb, ${character ? "0.7" : "0.1"}) * vec3(${character ? "0.85, 0.9, 1.0" : "0.2, 0.2, 0.22"});`);
       };
       material.customProgramCacheKey = () => character ? "wanted-character" : "wanted-keep";
       return material;
@@ -51,21 +51,21 @@ function Fighter({ guard = false, defending = false, beat = 0, reduced = false }
   useFrame((_, delta) => {
     if (reduced) return;
     const dt = Math.min(delta, 0.05); elapsed.current += dt; mixer.update(dt * 0.65);
-    if (root.current && !defending) root.current.position.x = (guard ? 0.58 : -0.58) + Math.sin(elapsed.current * 2.8) * (guard ? -0.12 : 0.16);
+    if (root.current && !defending) root.current.position.x = (guard ? 0.9 : -0.9) + Math.sin(elapsed.current * 2.8) * (guard ? -0.08 : 0.1);
   });
-  return <group ref={root} position={[defending ? -0.35 : guard ? 0.58 : -0.58, 0.03, 0.6]} rotation={[0, defending ? 2.6 : guard ? -1.1 : 1.05, 0]} scale={2}><primitive object={model} /></group>;
+  return <group ref={root} position={[defending ? -0.35 : guard ? 0.9 : -0.9, 0.03, 0.6]} rotation={[0, defending ? 2.6 : guard ? -1.1 : 1.05, 0]} scale={2.7}><primitive object={model} /></group>;
 }
 
-function CameraFrame({ defending }: { defending: boolean }) {
+function CameraFrame({ defending, hero }: { defending: boolean; hero: boolean }) {
   const { camera, size } = useThree();
   useEffect(() => {
     const view = camera as OrthographicCamera;
-    const width = defending ? 5.4 : 5.6;
+    const width = defending ? 5.9 : hero && size.width / size.height > 1.5 ? 7.4 : 5.6;
     const height = width / (size.width / size.height);
     // The Three camera is an imperative external object, not React state.
     Object.assign(view, { left: -width / 2, right: width / 2, top: height / 2, bottom: -height / 2 });
-    view.position.set(3.1, 2.8, 6.8); view.lookAt(0, 0.8, -0.3); view.updateProjectionMatrix();
-  }, [camera, size, defending]);
+    view.position.set(0.8, 2.8, 7.4); view.lookAt(0, 1.2, -0.3); view.updateProjectionMatrix();
+  }, [camera, size, defending, hero]);
   return null;
 }
 
@@ -75,15 +75,15 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() { return this.state.failed ? <div className="wanted-scene-fallback">The vault is ready.<br />3D unavailable on this device.</div> : this.props.children; }
 }
 
-export default function WantedScene({ defending = false, beat = 0, reduced = false }: { defending?: boolean; beat?: number; reduced?: boolean }) {
+export default function WantedScene({ defending = false, hero = false, beat = 0, reduced = false }: { defending?: boolean; hero?: boolean; beat?: number; reduced?: boolean }) {
   const prefersReducedMotion = usePrefersReducedMotion();
   return <SceneBoundary><Canvas aria-hidden="true" shadows orthographic dpr={[1, 1.3]} camera={{ near: 0.1, far: 45 }} fallback={<div className="wanted-scene-fallback">3D unavailable · you can still play.</div>}>
     <color attach="background" args={["#17191c"]} />
-    <CameraFrame defending={defending} />
-    <hemisphereLight args={["#ece4d1", "#28222c", 1.3]} />
+    <CameraFrame defending={defending} hero={hero} />
+    <hemisphereLight args={["#ece4d1", "#28222c", 1]} />
     <directionalLight castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={5} shadow-camera-bottom={-3} shadow-bias={-0.001} position={[-3, 6, 5]} color="#fff0d2" intensity={2.8} />
     <directionalLight position={[3, 3, -4]} color="#c7cfd8" intensity={0.8} />
-    <pointLight position={[0, 1, 1.5]} color="#ffe7ae" intensity={3} distance={3} />
+    <pointLight position={[0, 1, 1.5]} color="#ffe7ae" intensity={0.8} distance={3} />
     <mesh receiveShadow position={[0, -0.05, 0]}><cylinderGeometry args={[3.3, 3, 0.22, 12]} /><meshStandardMaterial color="#635c5d" /></mesh>
     <gridHelper args={[6, 12, "#332e32", "#383439"]} position={[0, 0.07, 0]} />
     <Suspense fallback={null}>

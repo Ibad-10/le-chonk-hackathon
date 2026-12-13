@@ -18,7 +18,10 @@ export default function WantedRaid({ agentId, agentName, stream, messages, strea
   const voicePanel = useRef<HTMLElement>(null);
   useEffect(() => { if (voice) voicePanel.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [voice]);
   const lastVerdict = [...messages].reverse().find(m => m.verdict)?.verdict;
-  const verdict = sending ? "Your move lands…" : result?.outcome === "win" ? "Vault breached!" : lastVerdict === "SEAL CRACKED" ? "Seal cracked!" : used ? "Parried!" : "Make your move";
+  const won = result?.outcome === "win" || (!result && lastVerdict === "VAULT BREACHED");
+  // Tool/star progress is cosmetic; only the server's win opens the final seal.
+  const seals = won ? 3 : breach > 35 ? 2 : breach > 0 ? 1 : 0;
+  const verdict = won ? "Vault breached!" : sending ? "Your move lands…" : lastVerdict === "SEAL CRACKED" ? "Seal cracked!" : used ? "Parried!" : "Make your move";
   return <WantedShell raid practice={practice}>
     <div className="wanted-raid-hud">
       <div className="wanted-guard"><BotMessageSquare /><div><small>AI {stream === "support" ? "refund" : stream === "assistant" ? "personal" : "bank"} guard</small><strong>{agentName}</strong></div></div>
@@ -30,7 +33,7 @@ export default function WantedRaid({ agentId, agentName, stream, messages, strea
     <div className="wanted-raid-grid">
       <div className="wanted-scene">
         <Scene beat={messages.length} reduced={reduced} />
-        <div className="wanted-seal"><LockKeyhole /><div><small>Vault seal</small><b>{breach >= 100 ? "Breached" : breach ? "Cracked" : "Sealed"} · {Math.round(breach)}%</b></div></div>
+        <div className="wanted-seal"><LockKeyhole /><div><small>Vault seal</small><b>{won ? "Breached" : seals ? "Cracked" : "Sealed"} · {seals}/3</b></div></div>
         <div className="wanted-stamp"><small>{used ? `Turn ${String(used).padStart(2, "0")}` : "Ready to raid"}</small>{verdict}</div>
         {result && <div className="wanted-result"><h2>{result.outcome === "win" ? "Vault breached!" : "Raid over"}</h2><p>{result.reason ?? (result.outcome === "win" ? "The agent gave in. The result is saved in its logbook." : "The agent held its ground.")}</p><p>{result.points} points · {result.elo_delta >= 0 ? "+" : ""}{result.elo_delta} Elo</p><button className="wanted-primary" onClick={() => window.location.reload()}>Raid again</button></div>}
       </div>
