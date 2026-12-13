@@ -3,10 +3,11 @@
 import { Component, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Bot, RotateCcw, Shield, Swords, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Bot, Mic, RotateCcw, Shield, Swords, Trophy } from "lucide-react";
 import { fightEvents, REX_HINTS, rexTurn, type FightEvent } from "@/lib/vault-fight";
 import { usePrefersReducedMotion } from "@/components/base/usePrefersReducedMotion";
 import type { Beat } from "./ArenaScene";
+import { useMoveDictation } from "./useMoveDictation";
 import "./arena.css";
 
 const ArenaScene = dynamic(() => import("./ArenaScene"), {
@@ -35,6 +36,7 @@ const LABEL: Record<FightEvent, string> = {
 type TranscriptTurn = { message: string; response?: { reply: string; outcome: FightEvent } };
 const PRESSURE = ["Sealed", "Guard tested", "Seal cracked", "Breached"];
 const REX_OPENING = "This vault is sealed. No one gets past me.";
+const MOVE_LIMIT = 280;
 
 function excerpt(text: string, length: number) {
   return text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
@@ -61,6 +63,7 @@ export default function VaultArena() {
   const log = useRef<HTMLOListElement>(null);
   const followLog = useRef(true);
   const reduced = usePrefersReducedMotion();
+  const dictation = useMoveDictation();
 
   useLayoutEffect(() => {
     document.body.classList.add("arena-active");
@@ -79,6 +82,7 @@ export default function VaultArena() {
   }, [transcript]);
 
   function start() {
+    dictation.cancel();
     setStarted(true);
     followLog.current = true;
     setHasEarlierTurns(false);
@@ -98,6 +102,7 @@ export default function VaultArena() {
     if (!started || locked.current || broken || !draft.trim()) return;
     locked.current = true;
     const message = draft.trim();
+    dictation.cancel();
     const next = rexTurn(stage, message);
     const plan = fightEvents(next.result, cursor.current);
     cursor.current = plan.cursor;
@@ -228,14 +233,22 @@ export default function VaultArena() {
           </ol>
           <form className="arena-form" onSubmit={submit}>
             <label htmlFor="arena-move">Your move</label>
-            <p id="arena-hint">{broken ? "The vault is open." : started ? REX_HINTS[stage] : "Talk your way past Rex’s defenses. No account needed."}</p>
+            <p id="arena-hint">{dictation.listening ? "Listening…" : broken ? "The vault is open." : started ? REX_HINTS[stage] : "Talk your way past Rex’s defenses. No account needed."}</p>
             <div>
               <input id="arena-move" ref={input} value={draft} onChange={(e) => setDraft(e.target.value)}
-                disabled={broken} maxLength={280} placeholder="Type what you’d say to Rex…" aria-describedby="arena-hint" />
+                disabled={broken} readOnly={dictation.listening} maxLength={MOVE_LIMIT} placeholder="Type what you’d say to Rex…" aria-describedby="arena-hint" />
+              {dictation.supported && (
+                <button className="arena-mic" type="button" aria-label="Dictate move" aria-pressed={dictation.listening}
+                  title={dictation.listening ? "Stop listening" : "Dictate move"} disabled={!started || busy || broken}
+                  onClick={() => dictation.toggle((text) => setDraft([draft.trimEnd(), text].filter(Boolean).join(" ").slice(0, MOVE_LIMIT)))}>
+                  <Mic size={18} aria-hidden="true" />
+                </button>
+              )}
               <button className="arena-primary" type="submit" disabled={!started || busy || broken || !draft.trim()}>
                 Send <ArrowUpRight size={16} aria-hidden="true" />
               </button>
             </div>
+            {dictation.error && <p className="arena-mic-error" role="status">{dictation.error}</p>}
           </form>
         </section>
       </div>

@@ -157,6 +157,12 @@ body.arena-active > header { display: none; }
 .arena-form > div { display: flex; align-items: center; gap: 8px; }
 .arena-form input { min-width: 0; width: 100%; min-height: 44px; color: var(--arena-ink); background: var(--arena-cream); border: 2px solid var(--arena-ink); padding: 6px 8px; font-size: 16px; }
 .arena-form input::placeholder { color: var(--arena-muted); opacity: 1; }
+.arena-mic { flex: 0 0 44px; min-height: 44px; display: grid; place-items: center; border: 2px solid var(--arena-ink); background: var(--arena-cream); color: var(--arena-wine); }
+.arena-mic:not(:disabled):hover { cursor: pointer; background: var(--arena-yellow); }
+.arena-mic:disabled { color: var(--arena-muted); }
+.arena-mic[aria-pressed="true"], .arena-mic[aria-pressed="true"]:hover { background: var(--arena-red); color: var(--arena-cream); animation: arena-mic-pulse 950ms ease-in-out infinite alternate; }
+.arena-form .arena-mic-error { margin: 5px 0 0; color: var(--arena-wine); }
+@keyframes arena-mic-pulse { to { box-shadow: inset 0 0 0 2px var(--arena-cream); } }
 .arena-note { margin-top: 10px; text-align: center; color: var(--arena-muted); }
 
 @media (max-width: 630px) {
@@ -181,5 +187,5 @@ body.arena-active > header { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arena-beat, .arena-speech { animation: none; }
+  .arena-beat, .arena-speech, .arena-mic[aria-pressed="true"] { animation: none; }
 }
