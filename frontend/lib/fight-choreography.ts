@@ -1,4 +1,5 @@
-import type { FightEvent } from "./vault-fight";
+/** Arena fight beats; mirrors `FightEvent` in vault-fight so other screens can reuse the moves. */
+export type FightKind = "attack" | "parry" | "gate_hit" | "vault_break" | "served" | "timeout";
 
 export type Bone = "torso" | "head" | "arm-left" | "arm-right" | "leg-left" | "leg-right";
 export const BONES: readonly Bone[] = ["torso", "head", "arm-left", "arm-right", "leg-left", "leg-right"];
@@ -59,7 +60,7 @@ export const HIT_STOP: Record<ContactKind, number> = { block: 0.035, parry: 0.05
 const k = (t: number, pose: PoseOverride, rest: Omit<Key, "t" | "pose"> = {}): Key => ({ t, pose, ...rest });
 
 /** Moves for one fight beat. `gap` is the idle centre distance; x is each fighter's step toward the other. */
-export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
+export function exchange(kind: FightKind, gap: number, variant = 0): Exchange {
   // Player x that puts the fighters `range` apart while Rex stands at `rexX`.
   const reach = (range: number, rexX: number) => gap - range - rexX;
   const close = reach(PUNCH_RANGE, 0);

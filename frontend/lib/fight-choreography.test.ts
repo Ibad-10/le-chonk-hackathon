@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  type FightKind,
   GUARD, HIT_STOP, KICK_RANGE, MIN_SEPARATION, PUNCH_RANGE,
   choreoTime, exchange, guardIdle, sampleTrack, separation, trackEnd,
 } from "./fight-choreography";
-import type { FightEvent } from "./vault-fight";
 
-const KINDS: FightEvent[] = ["attack", "parry", "gate_hit", "vault_break", "served", "timeout"];
+const KINDS: FightKind[] = ["attack", "parry", "gate_hit", "vault_break", "served", "timeout"];
 const GAPS = { desktop: 1.82, portrait: 2.36 };
 
 describe.each(Object.entries(GAPS))("%s choreography", (_, gap) => {
