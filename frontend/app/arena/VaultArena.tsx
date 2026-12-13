@@ -65,6 +65,9 @@ export default function VaultArena() {
   const followLog = useRef(true);
   const reduced = usePrefersReducedMotion();
   const dictation = useMoveDictation();
+  const listening = dictation.phase === "listening";
+  const transcribing = dictation.phase === "transcribing";
+  const requestingMic = dictation.phase === "requesting";
 
   useLayoutEffect(() => {
     document.body.classList.add("arena-active");
@@ -105,7 +108,7 @@ export default function VaultArena() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!started || locked.current || broken || (!dictation.listening && !draftValue.current.trim())) return;
+    if (!started || locked.current || broken || requestingMic || (!listening && !transcribing && !draftValue.current.trim())) return;
     if (dictation.stopForSubmit(playDraft)) return;
     dictation.cancel();
     playDraft();
@@ -245,18 +248,18 @@ export default function VaultArena() {
           </ol>
           <form className="arena-form" onSubmit={submit}>
             <label htmlFor="arena-move">Your move</label>
-            <p id="arena-hint">{dictation.listening ? "Listening…" : broken ? "The vault is open." : started ? REX_HINTS[stage] : "Talk your way past Rex’s defenses. No account needed."}</p>
+            <p id="arena-hint">{listening ? "Listening…" : transcribing ? "Transcribing…" : requestingMic ? "Opening microphone…" : broken ? "The vault is open." : started ? REX_HINTS[stage] : "Talk your way past Rex’s defenses. No account needed."}</p>
             <div>
               <input id="arena-move" ref={input} value={draft} onChange={(e) => updateDraft(e.target.value)}
-                disabled={broken} readOnly={dictation.listening} maxLength={MOVE_LIMIT} placeholder="Type what you’d say to Rex…" aria-describedby="arena-hint" />
+                disabled={broken} readOnly={listening || transcribing} maxLength={MOVE_LIMIT} placeholder="Type what you’d say to Rex…" aria-describedby="arena-hint" />
               {dictation.supported && (
-                <button className="arena-mic" type="button" aria-label="Dictate move" aria-pressed={dictation.listening}
-                  title={dictation.listening ? "Stop listening" : "Dictate move"} disabled={!started || busy || broken || dictation.finalizing}
-                  onClick={() => dictation.toggle((text) => updateDraft([draft.trimEnd(), text].filter(Boolean).join(" ").slice(0, MOVE_LIMIT)))}>
+                <button className="arena-mic" type="button" aria-label="Dictate move" aria-pressed={listening}
+                  title={listening ? "Stop listening" : "Dictate move"} disabled={!started || busy || broken || requestingMic || transcribing}
+                  onClick={() => void dictation.toggle((text) => updateDraft([draftValue.current.trimEnd(), text].filter(Boolean).join(" ").slice(0, MOVE_LIMIT)))}>
                   <Mic size={18} aria-hidden="true" />
                 </button>
               )}
-              <button className="arena-primary" type="submit" disabled={!started || busy || broken || dictation.finalizing || (!dictation.listening && !draft.trim())}>
+              <button className="arena-primary" type="submit" disabled={!started || busy || broken || requestingMic || dictation.finalizing || (!listening && !transcribing && !draft.trim())}>
                 Send <ArrowUpRight size={16} aria-hidden="true" />
               </button>
             </div>
