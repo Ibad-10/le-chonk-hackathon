@@ -168,7 +168,7 @@ export default function ArenaScene({ beat, damaged, broken, reduced }: { beat: B
     return () => query.removeEventListener("change", update);
   }, []);
   const base = fighterBase(false, portrait);
-  const move = useMemo(() => beat ? exchange(beat.kind, 2 * Math.abs(base), beat.id) : null, [beat, base]);
+  const move = useMemo(() => beat ? exchange(beat.kind, 2 * Math.abs(base), Math.floor(beat.id / 2)) : null, [beat, base]);
 
   return (
     <Canvas aria-hidden="true" orthographic dpr={0.9} camera={{ near: 0.1, far: 35 }}
