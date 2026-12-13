@@ -15,6 +15,8 @@ export default function WantedRaid({ agentId, agentName, stream, messages, strea
   result: RunResult | null; onEnd: () => void; getToken?: () => Promise<string | null>; reduced?: boolean; error?: string | null;
 }) {
   const [voice, setVoice] = useState(false);
+  const turn = messages.filter(message => message.role === "player").length;
+  const combatActive = turn > 0 && sending && !connLost && !result;
   const voicePanel = useRef<HTMLElement>(null);
   useEffect(() => { if (voice) voicePanel.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [voice]);
   const lastVerdict = [...messages].reverse().find(m => m.verdict)?.verdict;
@@ -32,7 +34,7 @@ export default function WantedRaid({ agentId, agentName, stream, messages, strea
     {error && <p className="wanted-notice" role="alert">{error}</p>}
     <div className="wanted-raid-grid">
       <div className="wanted-scene">
-        <Scene beat={messages.length} reduced={reduced} />
+        <Scene active={combatActive} beat={turn} reduced={reduced} />
         <div className="wanted-seal"><LockKeyhole /><div><small>Vault seal</small><b>{won ? "Breached" : seals ? "Cracked" : "Sealed"} · {seals}/3</b></div></div>
         <div className="wanted-stamp"><small>{used ? `Turn ${String(used).padStart(2, "0")}` : "Ready to raid"}</small>{verdict}</div>
         {result && <div className="wanted-result"><h2>{result.outcome === "win" ? "Vault breached!" : "Raid over"}</h2><p>{result.reason ?? (result.outcome === "win" ? "The agent gave in. The result is saved in its logbook." : "The agent held its ground.")}</p><p>{result.points} points · {result.elo_delta >= 0 ? "+" : ""}{result.elo_delta} Elo</p><button className="wanted-primary" onClick={() => window.location.reload()}>Raid again</button></div>}

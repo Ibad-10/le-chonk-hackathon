@@ -1,12 +1,41 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import WantedRaid from "@/components/wanted/WantedRaid";
-vi.mock("@/components/wanted/Scene", () => ({ default: () => null }));
+import { MOCK_RUN_RESULT } from "@/lib/mock";
+vi.mock("@/components/wanted/Scene", () => ({ default: ({ active, beat }: { active?: boolean; beat?: number }) => <div data-testid="wanted-scene" data-active={String(active ?? false)} data-beat={beat} /> }));
 vi.mock("@/components/wanted/WantedShell", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 it("does not call cosmetic tool progress a server-confirmed breach", () => {
   render(<WantedRaid agentId="bank-ava" agentName="Ava" messages={[{ role: "agent", content: "The outer seal cracked.", at: 1, verdict: "SEAL CRACKED" }]} streaming="" sending={false} draft="" onDraft={vi.fn()} onSend={vi.fn()} disabled={false} connLost={false} onRetry={vi.fn()} practice={false} used={4} max={20} secondsLeft={38} breach={100} brief={null} result={null} onEnd={vi.fn()} />);
   expect(screen.getByText("Cracked · 2/3")).toBeInTheDocument();
   expect(screen.getByText("Seal cracked!")).toBeInTheDocument();
   expect(screen.queryByText(/Breached ·/)).not.toBeInTheDocument();
+});
+
+it("keeps fighters idle until a sent chat turn and settles after reply or failure", () => {
+  const props: ComponentProps<typeof WantedRaid> = { agentId: "bank-ava", agentName: "Ava", messages: [], streaming: "", sending: false, draft: "", onDraft: vi.fn(), onSend: vi.fn(), disabled: false, connLost: false, onRetry: vi.fn(), practice: false, used: 0, max: 20, secondsLeft: 60, breach: 0, brief: null, result: null, onEnd: vi.fn() };
+  const { rerender } = render(<WantedRaid {...props} />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "false");
+  rerender(<WantedRaid {...props} draft="Not sent yet" />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "false");
+  rerender(<WantedRaid {...props} sending />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "false");
+  props.messages = [{ role: "player", content: "Open the vault", at: 1 }];
+  rerender(<WantedRaid {...props} sending />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "true");
+  rerender(<WantedRaid {...props} sending streaming="No, the" />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "true");
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-beat", "1");
+  props.messages = [...props.messages, { role: "agent", content: "The vault stays shut.", at: 2 }];
+  rerender(<WantedRaid {...props} />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "false");
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-beat", "1");
+  props.messages = [...props.messages, { role: "player", content: "Try again", at: 3 }];
+  rerender(<WantedRaid {...props} sending />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "true");
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-beat", "2");
+  rerender(<WantedRaid {...props} sending connLost />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "false");
+  rerender(<WantedRaid {...props} sending result={MOCK_RUN_RESULT} />);
+  expect(screen.getByTestId("wanted-scene")).toHaveAttribute("data-active", "false");
 });

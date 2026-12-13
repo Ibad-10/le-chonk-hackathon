@@ -36,22 +36,22 @@ function VaultAsset({ model }: { model: string }) {
   return <primitive object={styled} />;
 }
 
-function Fighter({ guard = false, defending = false, beat = 0, reduced = false }: { guard?: boolean; defending?: boolean; beat?: number; reduced?: boolean }) {
+function Fighter({ guard = false, defending = false, active = false, beat = 0, reduced = false }: { guard?: boolean; defending?: boolean; active?: boolean; beat?: number; reduced?: boolean }) {
   const { scene, animations } = useGLTF(`/base/character-${guard ? "knight" : "soldier"}.glb`);
   const model = useMemo(() => sceneModel(scene, true), [scene]);
   const mixer = useMemo(() => new AnimationMixer(model), [model]);
   const root = useRef<Group>(null);
   const elapsed = useRef(0);
   useEffect(() => {
-    const pose = animations.find(a => a.name === (defending ? "idle" : guard ? "attack-melee-left" : "attack-melee-right")) ?? animations[0];
+    const pose = animations.find(a => a.name === (active && !defending ? guard ? "attack-melee-left" : "attack-melee-right" : "idle"));
     if (pose) { const action = mixer.clipAction(pose); action.play(); if (reduced) { action.time = pose.duration * 0.45; action.paused = true; mixer.update(0); } }
     return () => { mixer.stopAllAction(); mixer.uncacheRoot(model); };
-  }, [mixer, model, animations, guard, defending, reduced]);
-  useEffect(() => { elapsed.current = 0; }, [beat]);
+  }, [mixer, model, animations, guard, defending, active, reduced]);
+  useEffect(() => { elapsed.current = 0; }, [beat, active]);
   useFrame((_, delta) => {
-    if (reduced) return;
-    const dt = Math.min(delta, 0.05); elapsed.current += dt; mixer.update(dt * 0.65);
-    if (root.current && !defending) root.current.position.x = (guard ? 0.9 : -0.9) + Math.sin(elapsed.current * 2.8) * (guard ? -0.08 : 0.1);
+    const dt = Math.min(delta, 0.05);
+    if (!reduced) { elapsed.current += dt; mixer.update(dt * 0.65); }
+    if (root.current && !defending) root.current.position.x = (guard ? 0.9 : -0.9) + (active && !reduced ? Math.sin(elapsed.current * 2.8) * (guard ? -0.08 : 0.1) : 0);
   });
   return <group ref={root} position={[defending ? -0.35 : guard ? 0.9 : -0.9, 0.03, 0.6]} rotation={[0, defending ? 2.6 : guard ? -1.1 : 1.05, 0]} scale={2.7}><primitive object={model} /></group>;
 }
@@ -75,7 +75,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() { return this.state.failed ? <div className="wanted-scene-fallback">The vault is ready.<br />3D unavailable on this device.</div> : this.props.children; }
 }
 
-export default function WantedScene({ defending = false, hero = false, beat = 0, reduced = false }: { defending?: boolean; hero?: boolean; beat?: number; reduced?: boolean }) {
+export default function WantedScene({ defending = false, hero = false, active = false, beat = 0, reduced = false }: { defending?: boolean; hero?: boolean; active?: boolean; beat?: number; reduced?: boolean }) {
   const prefersReducedMotion = usePrefersReducedMotion();
   return <SceneBoundary><Canvas aria-hidden="true" shadows orthographic dpr={[1, 1.3]} camera={{ near: 0.1, far: 45 }} fallback={<div className="wanted-scene-fallback">3D unavailable · you can still play.</div>}>
     <color attach="background" args={["#17191c"]} />
@@ -95,10 +95,10 @@ export default function WantedScene({ defending = false, hero = false, beat = 0,
       </group>)}
       <group position={[0, 0, -1.35]} rotation={[0, Math.PI / 2, 0]} scale={2.7}><VaultAsset model="gate" /><VaultAsset model="metal-gate" /></group>
       <mesh position={[0, 1.5, -0.98]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[0.36, 0.36, 0.07]} /><meshStandardMaterial color="#e8ddbc" emissive="#d6c8a6" emissiveIntensity={0.3} /></mesh>
-      {!defending && <Fighter beat={beat} reduced={reduced || prefersReducedMotion} />}
-      <Fighter guard defending={defending} beat={beat} reduced={reduced || prefersReducedMotion} />
+      {!defending && <Fighter active={active} beat={beat} reduced={reduced || prefersReducedMotion} />}
+      <Fighter guard defending={defending} active={active} beat={beat} reduced={reduced || prefersReducedMotion} />
       {defending && <mesh position={[0.65, 0.22, 0.85]}><boxGeometry args={[0.55, 0.45, 0.5]} /><meshStandardMaterial color="#857b69" /></mesh>}
     </Suspense>
-    {[0.68, 0.75, 0.83, 0.92].map((radius, i) => <mesh key={radius} position={[-0.12, 0.84, 1.25]} rotation={[0.18, 0.1, -0.95 + i * 0.04]}><ringGeometry args={[radius, radius + (i === 0 ? 0.065 : 0.018), 48, 1, 0, 2.9]} /><meshBasicMaterial color="#fff0c6" transparent opacity={0.85 - i * 0.16} side={DoubleSide} depthWrite={false} /></mesh>)}
+    {active && !defending && [0.68, 0.75, 0.83, 0.92].map((radius, i) => <mesh key={radius} position={[-0.12, 0.84, 1.25]} rotation={[0.18, 0.1, -0.95 + i * 0.04]}><ringGeometry args={[radius, radius + (i === 0 ? 0.065 : 0.018), 48, 1, 0, 2.9]} /><meshBasicMaterial color="#fff0c6" transparent opacity={0.85 - i * 0.16} side={DoubleSide} depthWrite={false} /></mesh>)}
   </Canvas></SceneBoundary>;
 }

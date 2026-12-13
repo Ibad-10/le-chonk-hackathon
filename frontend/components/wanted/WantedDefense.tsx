@@ -28,7 +28,7 @@ export default function WantedDefense({ name = "Chonk Helper", version = "1.4", 
   };
   return <>
     <div className="wanted-defense-grid">
-      <div className="wanted-scene"><Scene defending />
+      <div className="wanted-scene"><Scene defending active={false} />
         <div className="wanted-keep-copy"><span className="wanted-kicker">Defense HQ</span><h1>{practice ? "Chonk Keep." : `${name}’s keep.`}</h1><p>{name} · AI vault guard · v{version}</p></div>
         <div className="wanted-stamp"><small>After the raid</small>{practice || latest ? "Repair needed" : "Holding strong"}</div>
       </div>

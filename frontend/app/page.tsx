@@ -6,7 +6,7 @@ import Scene from "@/components/wanted/Scene";
 export default function HomePage() {
   return <WantedShell>
     <section className="wanted-hero" aria-labelledby="wanted-title">
-      <div className="wanted-hero-scene"><Scene hero /></div>
+      <div className="wanted-hero-scene"><Scene hero active={false} /></div>
       <div className="wanted-hero-copy">
         <span className="wanted-kicker">The AI heist game</span>
         <h1 id="wanted-title">Outtalk<br />the <em>bot.</em></h1>
