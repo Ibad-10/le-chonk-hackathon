@@ -97,7 +97,7 @@ export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
           k(0, P.guard, { x: at }),
           k(0.09, P.overreach, { x: at, ease: "snap" }),
           k(0.18, P.stagger, { x: at }),
-          k(0.27, P.hitChest, { x: reach(PUNCH_RANGE, 0.08), y: 0.02, ease: "snap" }),
+          k(0.27, P.hitChest, { x: reach(PUNCH_RANGE, 0.12), y: 0.02, ease: "snap" }),
           k(0.46, P.hitHead, { x: -0.22, y: -0.03 }),
           k(0.66, P.stagger, { x: -0.14, y: 0 }),
           k(0.95, P.guard, { x: 0 }),
@@ -106,14 +106,14 @@ export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
           k(0, P.block, { x: -0.14 }),
           k(0.09, P.parry, { x: -0.12, ease: "snap" }),
           k(0.18, P.load, { x: -0.02, z: 0.4 }),
-          k(0.27, P.cross, { x: 0.08, z: 0.62, ease: "snap" }),
-          k(0.42, P.cross, { x: 0.08, z: 0.62 }),
+          k(0.27, P.cross, { x: 0.15, z: 0.62, ease: "snap" }),
+          k(0.42, P.cross, { x: 0.15, z: 0.62 }),
           k(0.6, P.taunt, { x: -0.02, z: 0.2 }),
           k(0.9, P.guard, { x: 0, z: 0 }),
         ] },
         contacts: [
           { t: 0.09, target: "rex", kind: "parry", height: 1.15 },
-          { t: 0.27, target: "player", kind: "hit", height: 0.95 },
+          { t: 0.27, target: "player", kind: "hit", height: 0.85 },
         ],
       };
     }
