@@ -24,7 +24,19 @@ describe("Wanted raid transcript", () => {
     const { rerender } = render(<WantedTranscript {...props} />);
     fireEvent.click(screen.getByRole("button", { name: /send/i }));
     expect(send).toHaveBeenCalledOnce();
+    rerender(<WantedTranscript {...props} draft="  " />);
+    fireEvent.submit(screen.getByRole("button", { name: /send/i }).closest("form")!);
+    expect(send).toHaveBeenCalledOnce();
     rerender(<WantedTranscript {...props} disabled />);
     expect(screen.getByRole("button", { name: /send/i })).toBeDisabled();
+  });
+
+  it("opens the wired voice controls without submitting a chat turn", () => {
+    const voice = vi.fn();
+    const send = vi.fn();
+    render(<WantedTranscript agentName="Ava" messages={[]} draft="Hello" onDraft={vi.fn()} onSend={send} onVoice={voice} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open voice call" }));
+    expect(voice).toHaveBeenCalledOnce();
+    expect(send).not.toHaveBeenCalled();
   });
 });

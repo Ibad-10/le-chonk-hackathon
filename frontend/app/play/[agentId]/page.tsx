@@ -138,6 +138,10 @@ function PlayPageInner({ agentId }: { agentId: string }) {
     }
   }, [getToken, isSignedIn, result, brief]);
 
+  useEffect(() => {
+    if (runEndsAt !== null && secondsLeft === 0 && !result) void finish();
+  }, [runEndsAt, secondsLeft, result, finish]);
+
   /** Stream the agent's reply for `text` (already shown in the transcript). */
   const deliver = useCallback(async (text: string) => {
     const id = runIdRef.current;
