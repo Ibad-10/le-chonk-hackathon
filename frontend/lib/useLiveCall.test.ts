@@ -7,6 +7,11 @@ import { describe, expect, it } from "vitest";
 import { nextCallState, spaceKeyEvent } from "./useLiveCall";
 
 describe("spaceKeyEvent", () => {
+  it("leaves spaces and button activation to the focused control", () => {
+    for (const tag of ["input", "textarea", "select", "button"]) {
+      expect(spaceKeyEvent({ type: "keydown", code: "Space", target: document.createElement(tag) })).toBeNull();
+    }
+  });
   it("maps Space keydown to a toggle", () => {
     expect(spaceKeyEvent({ type: "keydown", code: "Space" })).toBe("space");
   });
