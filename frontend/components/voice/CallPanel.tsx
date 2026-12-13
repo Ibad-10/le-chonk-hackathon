@@ -112,6 +112,8 @@ export default function CallPanel({
             onMouseLeave={call.stopRecording}
             onTouchStart={call.startRecording}
             onTouchEnd={call.stopRecording}
+            onKeyDown={event => { if (event.code === "Space") { event.preventDefault(); if (!event.repeat) void call.startRecording(); } }}
+            onKeyUp={event => { if (event.code === "Space") { event.preventDefault(); call.stopRecording(); } }}
             className="flex-1 rounded-lg bg-room-red px-4 py-3 text-sm font-semibold text-room-bg"
           >
             Hold to talk (Space)
