@@ -19,7 +19,7 @@ const P = {
   dash: { torso: [24, -8, 0], "leg-left": [-38, 0, 0], "leg-right": [34, 0, 0] },
   jab: { torso: [28, 18, 0], "arm-right": [0, 94, -4], "leg-left": [-34, 0, 0], "leg-right": [30, 0, 0] },
   cross: { torso: [30, -34, 0], "arm-left": [0, -96, 2], "leg-left": [-30, 0, 0], "leg-right": [36, 0, 0] },
-  overreach: { torso: [20, 44, 4], head: [0, 10, 0], "arm-right": [0, 100, 10], "leg-left": [-40, 0, 0], "leg-right": [40, 0, 0] },
+  overreach: { torso: [6, 44, 4], head: [-8, 10, 0], "arm-right": [0, 100, 10], "leg-left": [-40, 0, 0], "leg-right": [40, 0, 0] },
   load: { torso: [26, -18, 0], head: [-14, 0, 0], "arm-right": [0, 46, 12], "leg-left": [-34, 0, 0], "leg-right": [30, 0, 0] },
   uppercut: { torso: [-12, 24, 0], head: [-10, 0, 0], "arm-right": [0, 82, -74], "leg-left": [-8, 0, 0], "leg-right": [6, 0, 0] },
   chamber: { torso: [-6, 0, 0], "leg-right": [-62, 0, 0], "leg-left": [-6, 0, 0], "arm-right": [0, 40, -24], "arm-left": [0, -40, 24] },
@@ -90,12 +90,12 @@ export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
       ],
     };
     case "parry": {
-      const at = reach(PUNCH_RANGE, -0.14);
+      const at = reach(PUNCH_RANGE + 0.1, -0.14);
       return {
         player: { after: "guard", keys: [
           k(0, P.guard, { x: at }),
-          k(0.09, P.overreach, { x: at + 0.02, ease: "snap" }),
-          k(0.18, P.stagger, { x: at + 0.02 }),
+          k(0.09, P.overreach, { x: at, ease: "snap" }),
+          k(0.18, P.stagger, { x: at }),
           k(0.27, P.hitBody, { x: reach(KICK_RANGE, 0.02), y: 0.03, ease: "snap" }),
           k(0.46, P.hitBody, { x: -0.22, y: -0.03 }),
           k(0.66, P.stagger, { x: -0.14, y: 0 }),
@@ -150,8 +150,8 @@ export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
           k(0, P.block, { x: -0.14 }),
           k(0.12, P.block, { x: -0.12 }),
           k(0.18, P.hitHead, { x: -0.16, y: 0.06, ease: "snap" }),
-          k(0.38, P.hitHead, { x: -0.4, y: 0 }),
-          k(0.58, P.stagger, { x: -0.36 }),
+          k(0.38, P.hitHead, { x: -0.32, y: 0 }),
+          k(0.58, P.stagger, { x: -0.3 }),
           k(0.95, P.guard, { x: 0 }),
         ] },
         contacts: [{ t: 0.16, target: "rex", kind: "heavy", height: 1.32 }],
