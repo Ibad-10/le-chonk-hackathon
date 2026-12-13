@@ -34,6 +34,7 @@ const LABEL: Record<FightEvent, string> = {
 };
 type TranscriptTurn = { message: string; response?: { reply: string; outcome: FightEvent } };
 const PRESSURE = ["Sealed", "Guard tested", "Seal cracked", "Breached"];
+const REX_OPENING = "This vault is sealed. No one gets past me.";
 
 function excerpt(text: string, length: number) {
   return text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
@@ -44,7 +45,7 @@ export default function VaultArena() {
   const [transcript, setTranscript] = useState<TranscriptTurn[]>([]);
   const [stage, setStage] = useState(0);
   const [draft, setDraft] = useState("");
-  const [reply, setReply] = useState("This vault is sealed. No one gets past me.");
+  const [reply, setReply] = useState(REX_OPENING);
   const [beat, setBeat] = useState<Beat | null>(null);
   const [busy, setBusy] = useState(false);
   const [damaged, setDamaged] = useState(false);
@@ -84,7 +85,7 @@ export default function VaultArena() {
     setTranscript([]);
     setStage(0);
     setDraft("");
-    setReply("This vault is sealed. No one gets past me.");
+    setReply(REX_OPENING);
     setBeat(null);
     setDamaged(false);
     setBroken(false);
@@ -207,13 +208,13 @@ export default function VaultArena() {
             )}
             <span className="arena-exchanges">{turn} {turn === 1 ? "exchange" : "exchanges"}</span>
           </header>
-          {turn === 0 && <p>Your strikes and Rex’s replies will appear here.</p>}
-          <ol ref={log} tabIndex={turn ? 0 : undefined} aria-labelledby="arena-transcript-title"
+          <ol ref={log} tabIndex={0} aria-labelledby="arena-transcript-title"
             onScroll={(event) => {
               const list = event.currentTarget;
               followLog.current = list.scrollHeight - list.scrollTop - list.clientHeight < 12;
               setHasEarlierTurns(list.scrollTop >= 1);
             }}>
+            <li><p><b>Rex:</b> <span>{REX_OPENING}</span></p></li>
             {transcript.map(({ message, response }, i) => (
               <li key={i} className={i + 1 === turn ? "arena-turn-latest" : undefined}>
                 <div className="arena-log-heading">

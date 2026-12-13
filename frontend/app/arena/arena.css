@@ -140,7 +140,6 @@ body.arena-active > header { display: none; }
 .arena-earlier { padding: 3px 5px; color: var(--arena-cream); font-size: 11px; font-weight: 700; cursor: pointer; }
 .arena-earlier:hover { text-decoration: underline; }
 .arena-earlier:focus-visible { outline-offset: -3px; }
-.arena-transcript > p { padding: 9px 10px; color: var(--arena-muted); font-size: 13px; }
 .arena-transcript ol { flex: 1; min-height: 0; padding: 0 6px 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--arena-wine) var(--arena-peach); }
 .arena-transcript ol:focus-visible { outline-offset: -2px; }
 .arena-transcript li { padding: 4px; margin-bottom: 6px; background: var(--arena-peach); border: 1px solid var(--arena-muted); }

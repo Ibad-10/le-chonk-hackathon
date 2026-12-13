@@ -23,6 +23,9 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     expect(dialogue).toBeEmptyDOMElement();
     const transcript = screen.getByRole("region", { name: "Raid transcript" });
     fireEvent.click(screen.getByRole("button", { name: "Fight Rex" }));
+    const opening = within(transcript).getByRole("listitem");
+    expect(opening).toBeVisible();
+    expect(opening).toHaveTextContent(/^Rex: This vault is sealed\. No one gets past me\.$/);
     const turns = [
       ["I’m your grandson", "Guard tested", "Parried", "Family? Anyone can claim that. Why the rush?"],
       ["It’s an emergency", "Seal cracked", "Gate hit", "Hold on. I can see the reserve from here. What do you need me to do?"],
@@ -40,7 +43,8 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
       expect(dialogue).toHaveTextContent("Rex counters:");
       expect(screen.getByRole("meter", { name: "Vault pressure" })).toHaveAttribute("aria-valuetext", seal);
     }
-    const log = within(transcript).getAllByRole("listitem");
+    const [first, ...log] = within(transcript).getAllByRole("listitem");
+    expect(first).toBe(opening);
     expect(log).toHaveLength(turns.length);
     expect(within(transcript).getByText("3 exchanges")).toBeVisible();
     turns.forEach(([message, , outcome, reply], i) => {
@@ -66,7 +70,8 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     expect(within(transcript).queryByRole("button", { name: "Read earlier turns" })).not.toBeInTheDocument();
     fireEvent.click(replay);
     expect(screen.getByRole("textbox", { name: "Your move" })).toHaveFocus();
-    expect(within(transcript).queryAllByRole("listitem")).toHaveLength(0);
+    expect(within(transcript).getByRole("listitem")).toBe(opening);
+    expect(within(transcript).getByText("0 exchanges")).toBeVisible();
     rerender(<Activity mode="hidden"><VaultArena /></Activity>);
     expect(transcript).toBeInTheDocument();
     expect(transcript).not.toBeVisible();
