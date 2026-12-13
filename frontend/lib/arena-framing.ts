@@ -10,7 +10,7 @@ export function arenaFraming(width: number, kind: FightEvent | null, portrait: b
     return {
       centerX: finale ? 0.68 : 0,
       cameraX: 0.9,
-      frameWidth: finale ? 6.1 : 5.15,
+      frameWidth: finale ? 6.7 : 5.7,
       frameHeight: 3.65,
       targetY: 1.02,
     };

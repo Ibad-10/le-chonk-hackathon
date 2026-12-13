@@ -28,7 +28,7 @@ const HIT_FLASH: Record<ContactKind, { size: number; jolt: number; gold: boolean
 };
 const ease = (u: number) => { const v = Math.min(Math.max(u, 0), 1); return v * v * (3 - 2 * v); };
 const stillTime = (move: Exchange, track: Track) => move.contacts.length ? Math.max(...move.contacts.map((c) => c.t)) + 0.03 : trackEnd(track);
-const fighterZ = (rex: boolean) => rex ? 0.38 : 0.62;
+const fighterZ = (rex: boolean) => rex ? 0.12 : 0.82;
 
 function Fighter({ rex = false, move, reduced, base }: { rex?: boolean; move: Exchange | null; reduced: boolean; base: number }) {
   const { scene } = useGLTF(`/base/character-${rex ? "knight" : "soldier"}.glb`);
