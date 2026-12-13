@@ -17,7 +17,7 @@ export function arenaFraming(width: number, kind: FightEvent | null, portrait: b
   }
   const narrowStage = width < 600;
   return {
-    centerX: finale ? (narrowStage ? 0.52 : 0.4) : 0,
+    centerX: finale ? (narrowStage ? 0.52 : 0.55) : 0,
     cameraX: 2.1,
     frameWidth: narrowStage ? (finale ? 5.45 : 4.8) : (finale ? 6.6 : 5.7),
     frameHeight: narrowStage ? 3.45 : 2.62,
