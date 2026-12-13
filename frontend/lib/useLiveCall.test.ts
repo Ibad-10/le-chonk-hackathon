@@ -2,9 +2,25 @@
 // the one round mic button (keydown only, auto-repeat ignored); barge-in moves
 // agentSpeaking -> live. Pure function tests, no DOM needed.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
-import { nextCallState, spaceKeyEvent } from "./useLiveCall";
+import { nextCallState, spaceKeyEvent, useLiveCall } from "./useLiveCall";
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("allows Space after startup falls back to PTT without a live ready event", async () => {
+  const record = vi.fn();
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ session_id: "fixture", ends_at: Date.now() / 1000 + 60 }) })));
+  vi.stubGlobal("WebSocket", class { constructor() { throw new Error("offline"); } });
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: vi.fn(async () => ({ getTracks: () => [] })) } });
+  vi.stubGlobal("MediaRecorder", class { start = record; });
+  const { result } = renderHook(() => useLiveCall("bank-ava"));
+  await act(async () => { await result.current.start(); });
+  expect(result.current.mode).toBe("ptt");
+  act(() => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })));
+  await waitFor(() => expect(record).toHaveBeenCalledOnce());
+});
 
 describe("spaceKeyEvent", () => {
   it("leaves spaces and button activation to the focused control", () => {

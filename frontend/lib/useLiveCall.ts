@@ -484,7 +484,7 @@ export function useLiveCall(
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (stateRef.current === "ended") return; // Also the initial idle status.
+      if (status === "idle" || status === "ended") return;
       const action = spaceKeyEvent(event);
       if (action === "space") {
         event.preventDefault();
@@ -493,6 +493,7 @@ export function useLiveCall(
       }
     };
     const onKeyUp = (event: KeyboardEvent) => {
+      if (status === "idle" || status === "ended") return;
       if (spaceKeyEvent({ type: "keydown", code: event.code, target: event.target }) === "space" && modeRef.current === "ptt") {
         event.preventDefault();
         stopRecording();
@@ -504,7 +505,7 @@ export function useLiveCall(
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [startRecording, stopRecording, toggleMute]);
+  }, [startRecording, stopRecording, toggleMute, status]);
 
   // --- call timer ------------------------------------------------------------------
 
