@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { Activity } from "react";
 import { expect, it, vi } from "vitest";
 import VaultArena from "@/app/arena/VaultArena";
 
@@ -15,7 +16,8 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
   vi.useFakeTimers();
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    render(<VaultArena />);
+    const { rerender } = render(<Activity mode="visible"><VaultArena /></Activity>);
+    expect(document.body).toHaveClass("arena-active");
     expect(screen.getByText(/3D unavailable/)).toBeVisible();
     const dialogue = screen.getByRole("status", { name: "Fight dialogue" });
     expect(dialogue).toBeEmptyDOMElement();
@@ -59,6 +61,10 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     fireEvent.click(replay);
     expect(screen.getByRole("textbox", { name: "Your move" })).toHaveFocus();
     expect(within(transcript).queryAllByRole("listitem")).toHaveLength(0);
+    rerender(<Activity mode="hidden"><VaultArena /></Activity>);
+    expect(transcript).toBeInTheDocument();
+    expect(transcript).not.toBeVisible();
+    expect(document.body).not.toHaveClass("arena-active");
   } finally {
     consoleError.mockRestore();
     vi.useRealTimers();

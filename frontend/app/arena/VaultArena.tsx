@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Bot, RotateCcw, Shield, Swords, Trophy } from "lucide-react";
@@ -60,6 +60,10 @@ export default function VaultArena() {
   const followLog = useRef(true);
   const reduced = usePrefersReducedMotion();
 
+  useLayoutEffect(() => {
+    document.body.classList.add("arena-active");
+    return () => document.body.classList.remove("arena-active");
+  }, []);
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
   useEffect(() => {
     if (victory) replay.current?.focus();

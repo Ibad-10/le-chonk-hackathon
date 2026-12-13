@@ -1,4 +1,4 @@
-body:has(.arena-page) > header { display: none; }
+body.arena-active > header { display: none; }
 
 .arena-page {
   --arena-cream: #fff0d6;
