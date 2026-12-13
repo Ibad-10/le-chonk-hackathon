@@ -10,7 +10,8 @@ import { useAuth } from "@clerk/nextjs";
 import { Castle, Network, Play, Swords, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { WhileAwayDialog } from "@/components/defend";
+import WantedShell from "@/components/wanted/WantedShell";
+import WantedDefense from "@/components/wanted/WantedDefense";
 
 import RetestPanel from "@/components/RetestPanel";
 import SiegeReplay from "@/components/SiegeReplay";
@@ -503,7 +504,9 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 py-8 sm:px-6">
+    <WantedShell active="defend"><WantedDefense name={agent.name} version={agent.current_version} logbook={logbook} step={tab} onStep={setTab}>
+    <details open={tab !== "reports"} className="wanted-owner-details"><summary>Full logbook and defense controls</summary>
+    <div className="wanted-workshop space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-room-red-soft">Defend</p>
@@ -541,15 +544,6 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
           <AlertTitle>That did not work</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
-      )}
-
-      {logbook && (
-        <WhileAwayDialog
-          agentId={id}
-          agentName={agent.name}
-          logbook={logbook}
-          onViewReports={() => setTab("reports")}
-        />
       )}
 
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
@@ -594,6 +588,6 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
         </TabsContent>
       </Tabs>
       {versions.length === 0 && null}
-    </div>
+    </div></details></WantedDefense></WantedShell>
   );
 }

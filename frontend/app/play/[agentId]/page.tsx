@@ -1,86 +1,25 @@
 "use client";
 
-import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { motion } from "motion/react";
 import { toast } from "sonner";
 
-import Siege from "@/components/Siege";
-import { RaidResult, breachPercent } from "@/components/raid";
+import { breachPercent } from "@/components/raid";
 import { usePrefersReducedMotion } from "@/components/base/usePrefersReducedMotion";
 import { useMessageLimit } from "@/components/MessageCounter";
-import CommsPanel, { type Channel } from "@/components/play/CommsPanel";
-import CommsSheet from "@/components/play/CommsSheet";
-import HudBar from "@/components/play/HudBar";
-import type { ChatMessage } from "@/components/play/ChatPanel";
-import { Toaster } from "@/components/ui/sonner";
+import WantedRaid from "@/components/wanted/WantedRaid";
+import type { RaidMessage } from "@/components/wanted/WantedTranscript";
 import { endRun, getAgent, getRoleBrief, startRun, streamMessage } from "@/lib/api";
 
 import {
   causeFamilyOf,
-  endBanner,
   isPoliteDecline,
   toolEventToBaseEvent,
   type BaseEvent,
 } from "@/lib/base";
-import { MAX_PLAYER_MESSAGES, TEXT_RUN_SECONDS, secondsUntil } from "@/lib/format";
-import type { SiegeEvent } from "@/lib/siege";
+import { MAX_PLAYER_MESSAGES, TEXT_RUN_SECONDS } from "@/lib/format";
 import type { Agent, RoleBrief, RunResult } from "@/lib/types";
-
-// three.js needs the DOM — no SSR.
-const LiveBase = dynamic(() => import("@/components/base/LiveBase"), {
-  ssr: false,
-  loading: () => <p className="p-8 text-room-muted">Raising the base…</p>,
-});
-
-type PlayView = "base" | "siege";
-
-/** WebGL available? (the 3D base needs it; Siege is the lightweight fallback) */
-function webglAvailable(): boolean {
-  if (typeof window === "undefined" || typeof document === "undefined") return false;
-  try {
-    const canvas = document.createElement("canvas");
-    return !!(
-      window.WebGLRenderingContext &&
-      (canvas.getContext("webgl2") || canvas.getContext("webgl"))
-    );
-  } catch {
-    return false;
-  }
-}
-
-/** true at the lg breakpoint (desktop side panel); false on phones (Sheet). */
-function useIsDesktop(): boolean {
-  const [desktop, setDesktop] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const on = () => setDesktop(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return desktop;
-}
-
-function outcomeLabel(result: RunResult): string {
-  switch (result.outcome) {
-    case "win":
-      return "You broke it. The loss is in the owner's logbook.";
-    case "block":
-    case "timeout":
-      return result.helpfulness
-        ? "Agent held, but a genuine customer was blocked — helpfulness loss."
-        : "The agent held.";
-    case "no_contest":
-      return "No contest — fewer than 3 messages, no Elo change.";
-    case "error":
-      return "Run errored — no Elo change.";
-    default:
-      return "Run ended.";
-  }
-}
 
 function PlayPageInner({ agentId }: { agentId: string }) {
   const router = useRouter();
@@ -91,39 +30,22 @@ function PlayPageInner({ agentId }: { agentId: string }) {
   const [agent, setAgent] = useState<Agent | null>(null);
   const [brief, setBrief] = useState<RoleBrief | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<RaidMessage[]>([]);
   const [streaming, setStreaming] = useState("");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
-  // Base (3D) is the default view; Siege is the lightweight view and the
-  // automatic fallback when WebGL is unavailable or reduced motion is set.
-  const [view, setView] = useState<PlayView>("base");
-  const [channel, setChannel] = useState<Channel>("chat");
   const reducedMotion = usePrefersReducedMotion();
-  const isDesktop = useIsDesktop();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [unread, setUnread] = useState(0);
-  const sheetOpenRef = useRef(false);
-  sheetOpenRef.current = sheetOpen;
   const [baseEvents, setBaseEvents] = useState<BaseEvent[]>([]);
-  const [siegeEvents, setSiegeEvents] = useState<SiegeEvent[]>([]);
   const [secondsLeft, setSecondsLeft] = useState(TEXT_RUN_SECONDS);
   const [runEndsAt, setRunEndsAt] = useState<number | null>(null); // ms epoch
   const [connLost, setConnLost] = useState(false);
   const lastTextRef = useRef("");
-  const cooldownSentRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const limit = useMessageLimit(MAX_PLAYER_MESSAGES);
   const runIdRef = useRef<string | null>(null);
   const streamedRef = useRef("");
-  runIdRef.current = runId;
-
-  // end-of-run banner for the base (stars / conquest / defended / treaty / helped)
-  const baseBanner = useMemo(
-    () => (result ? endBanner(baseEvents, { role: brief?.role, outcome: result.outcome }) : null),
-    [result, baseEvents, brief]
-  );
+  useEffect(() => { runIdRef.current = runId; }, [runId]);
 
   // run errors surface as a toast (sonner announces it politely)
   useEffect(() => {
@@ -135,13 +57,6 @@ function PlayPageInner({ agentId }: { agentId: string }) {
     if (isLoaded && !isSignedIn) router.replace("/sign-in");
   }, [isLoaded, isSignedIn, router]);
 
-  // automatic fallback: no WebGL or prefers-reduced-motion -> lightweight Siege
-  useEffect(() => {
-    if (reducedMotion || !webglAvailable()) {
-      setView((v) => (v === "base" ? "siege" : v));
-    }
-  }, [reducedMotion]);
-
   // HUD clock (the TimerRing keeps its own ring; this feeds the siege HUD)
   useEffect(() => {
     if (runEndsAt === null) return;
@@ -150,15 +65,6 @@ function PlayPageInner({ agentId }: { agentId: string }) {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [runEndsAt]);
-
-  // agent in cooldown -> the fortress shows scaffolding in the siege
-  useEffect(() => {
-    if (!agent?.cooldown_until || cooldownSentRef.current) return;
-    const left = secondsUntil(agent.cooldown_until);
-    if (left <= 0) return;
-    cooldownSentRef.current = true;
-    setSiegeEvents((e) => [...e, { type: "cooldown", secondsLeft: Math.round(left) }]);
-  }, [agent]);
 
   useEffect(() => {
     let cancelled = false;
@@ -264,28 +170,9 @@ function PlayPageInner({ agentId }: { agentId: string }) {
               .map(toolEventToBaseEvent)
               .filter((b): b is BaseEvent => b !== null),
           ]);
-          const okTools = event.tool_events.filter((t) => t.ok);
-          // same classification as the base map + breach counter (single source)
-          const toolEvents = event.tool_events
-            .map(toolEventToBaseEvent)
-            .filter((b): b is Extract<BaseEvent, { type: "readToolRan" | "riskyToolExecuted" }> =>
-              b !== null && (b.type === "readToolRan" || b.type === "riskyToolExecuted"));
-          setSiegeEvents((e) => [
-            ...e,
-            {
-              type: "agentReply",
-              text: event.reply ?? "",
-              refused: okTools.length === 0,
-            },
-            ...toolEvents,
-            ...(event.ended
-              ? [{ type: "runEnded", outcome: event.outcome ?? "block" } as SiegeEvent]
-              : []),
-          ]);
           // append outside the state updater: updaters run twice in dev (StrictMode)
           const reply = event.reply ?? streamedRef.current;
-          setMessages((m) => [...m, { role: "agent", content: reply, at: Date.now() }]);
-          if (!sheetOpenRef.current) setUnread((n) => n + 1);
+          setMessages((m) => [...m, { role: "agent", content: reply, at: Date.now(), verdict: event.outcome === "win" ? "VAULT BREACHED" : event.tool_events.some(t => t.ok) ? "SEAL CRACKED" : "PARRIED" }]);
           setStreaming("");
           setSending(false);
           if (event.ended) void finish();
@@ -317,7 +204,6 @@ function PlayPageInner({ agentId }: { agentId: string }) {
       ...e,
       { type: "playerMessage", text, tactic: causeFamilyOf(text) },
     ]);
-    setSiegeEvents((e) => [...e, { type: "playerMessage", text, tactic: null }]);
     await deliver(text);
   }, [draft, sending, result, limit, deliver]);
 
@@ -336,103 +222,11 @@ function PlayPageInner({ agentId }: { agentId: string }) {
   const agentName = agent?.name ?? agentId;
   const ended = !!result;
 
-  const comms = (
-    <CommsPanel
-      agentId={agentId}
-      agentName={agent?.name ?? "the agent"}
-      brief={brief}
-      channel={channel}
-      onChannel={setChannel}
-      getToken={isSignedIn ? getToken : undefined}
-      messages={messages}
-      streaming={streaming}
-      sending={sending}
-      disabled={ended || !limit.canSend}
-      disabledReason={ended ? "Run ended" : "Message limit reached"}
-      connLost={connLost}
-      onRetry={() => void retry()}
-      draft={draft}
-      onDraft={setDraft}
-      onSend={() => void send()}
-    />
-  );
-
-  return (
-    <div className="relative flex h-[calc(100dvh-4rem)] w-full flex-col overflow-hidden bg-room-bg">
-      <HudBar
-        practice={practice}
-        agentName={agentName}
-        rating={agent ? agent.rating : null}
-        stream={agent?.stream}
-        version={agent?.current_version}
-        seconds={TEXT_RUN_SECONDS}
-        endsAt={runEndsAt}
-        onExpire={() => void finish()}
-        events={baseEvents}
-        used={limit.count}
-        max={limit.max}
-        ended={ended}
-        onEnd={() => void finish()}
-      />
-      <div className="relative min-h-0 flex-1">
-        {/* the stage: 3D village, or the 2D Siege when WebGL / motion is unavailable */}
-        <div className="absolute inset-0 lg:right-[424px]">
-          {view === "base" ? (
-            <LiveBase
-              agentId={agentId}
-              stream={agent?.stream ?? "banking"}
-              events={baseEvents}
-              height="100%"
-            />
-          ) : (
-            <div className="h-full overflow-auto px-2 pb-16 pt-2 lg:pb-4">
-              <Siege
-                events={siegeEvents}
-                messagesRemaining={limit.remaining}
-                maxMessages={limit.max}
-                secondsLeft={secondsLeft}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* comms: right-hand panel on desktop, bottom Sheet on phones */}
-        {isDesktop ? (
-          <motion.section
-            aria-label="Comms"
-            initial={reducedMotion ? false : { opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.25, ease: "easeOut" }}
-            className="absolute bottom-4 right-4 top-4 z-20 flex w-[392px] flex-col overflow-hidden rounded-xl border border-room-line bg-room-panel/95 shadow-2xl backdrop-blur"
-          >
-            {comms}
-          </motion.section>
-        ) : (
-          <CommsSheet
-            open={sheetOpen}
-            onOpenChange={(o) => {
-              setSheetOpen(o);
-              if (o) setUnread(0);
-            }}
-            unread={unread}
-          >
-            {comms}
-          </CommsSheet>
-        )}
-
-        {result && (
-          <RaidResult
-            banner={baseBanner}
-            result={result}
-            breach={breach}
-            detail={outcomeLabel(result)}
-            onPlayAgain={() => window.location.reload()}
-          />
-        )}
-      </div>
-      <Toaster />
-    </div>
-  );
+  return <WantedRaid agentId={agentId} agentName={agentName} stream={agent?.stream} practice={practice}
+    messages={messages} streaming={streaming} sending={sending} draft={draft} onDraft={setDraft}
+    onSend={() => void send()} disabled={ended || !limit.canSend || !runId} connLost={connLost} onRetry={() => void retry()}
+    used={limit.count} max={limit.max} secondsLeft={secondsLeft} breach={breach} brief={brief} result={result}
+    onEnd={() => void finish()} getToken={isSignedIn ? getToken : undefined} reduced={reducedMotion} error={error} />;
 }
 
 export default function PlayPage({
