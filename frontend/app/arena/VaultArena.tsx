@@ -2,7 +2,8 @@
 
 import { Component, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { ArrowUpRight, RotateCcw, Shield, Swords, Trophy } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ArrowUpRight, Bot, RotateCcw, Shield, Swords, Trophy } from "lucide-react";
 import { fightEvents, REX_HINTS, rexTurn, type FightEvent } from "@/lib/vault-fight";
 import { usePrefersReducedMotion } from "@/components/base/usePrefersReducedMotion";
 import type { Beat } from "./ArenaScene";
@@ -31,6 +32,7 @@ const LABEL: Record<FightEvent, string> = {
   attack: "Strike", parry: "Parried", gate_hit: "Gate hit",
   vault_break: "Vault breach · KO", served: "Served", timeout: "Time out",
 };
+type TranscriptTurn = { message: string; response?: { reply: string; outcome: FightEvent } };
 const PRESSURE = ["Sealed", "Guard tested", "Seal cracked", "Breached"];
 
 function excerpt(text: string, length: number) {
@@ -39,10 +41,9 @@ function excerpt(text: string, length: number) {
 
 export default function VaultArena() {
   const [started, setStarted] = useState(false);
-  const [turn, setTurn] = useState(0);
+  const [transcript, setTranscript] = useState<TranscriptTurn[]>([]);
   const [stage, setStage] = useState(0);
   const [draft, setDraft] = useState("");
-  const [strike, setStrike] = useState("");
   const [reply, setReply] = useState("This vault is sealed. No one gets past me.");
   const [beat, setBeat] = useState<Beat | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,6 +56,8 @@ export default function VaultArena() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const replay = useRef<HTMLButtonElement>(null);
+  const log = useRef<HTMLOListElement>(null);
+  const followLog = useRef(true);
   const reduced = usePrefersReducedMotion();
 
   useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
@@ -62,13 +65,16 @@ export default function VaultArena() {
     if (victory) replay.current?.focus();
     else if (started) input.current?.focus();
   }, [started, victory]);
+  useEffect(() => {
+    if (followLog.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [transcript]);
 
   function start() {
     setStarted(true);
-    setTurn(0);
+    followLog.current = true;
+    setTranscript([]);
     setStage(0);
     setDraft("");
-    setStrike("");
     setReply("This vault is sealed. No one gets past me.");
     setBeat(null);
     setDamaged(false);
@@ -85,9 +91,9 @@ export default function VaultArena() {
     const next = rexTurn(stage, message);
     const plan = fightEvents(next.result, cursor.current);
     cursor.current = plan.cursor;
-    setTurn((value) => value + 1);
+    followLog.current = true;
+    setTranscript((entries) => [...entries, { message }]);
     setDraft("");
-    setStrike(message);
     setBusy(true);
     const play = (kind: FightEvent) => {
       setBeat({ kind, id: ++seq.current });
@@ -102,8 +108,10 @@ export default function VaultArena() {
     plan.events.slice(1).forEach((kind, i) => later(() => {
       play(kind);
       if (i === plan.events.length - 2) {
+        const response = { reply: next.result.reply ?? "", outcome: kind };
         setStage(next.stage);
-        setReply(next.result.reply ?? "");
+        setReply(response.reply);
+        setTranscript((entries) => [...entries.slice(0, -1), { message, response }]);
       }
     }, (i + 1) * pace));
     later(() => {
@@ -114,6 +122,8 @@ export default function VaultArena() {
     }, (plan.events.length - 1) * pace + (reduced ? 80 : next.result.ended ? 1080 : 510));
   }
 
+  const turn = transcript.length;
+  const strike = transcript[turn - 1]?.message ?? "";
   const pressure = broken ? 3 : stage;
   const attacking = beat?.kind === "attack";
   const speaker = attacking ? "Your strike" : "Rex counters";
@@ -123,24 +133,24 @@ export default function VaultArena() {
   return (
     <section className="vault-arena" aria-labelledby="arena-title">
       <header className="arena-heading">
-        <div>
-          <p className="arena-kicker">Red Room / Training grounds</p>
-          <h1 id="arena-title">Vault Siege</h1>
-        </div>
-        <div className="arena-mode"><span /> Unranked practice</div>
+        <Link href="/" className="arena-back"><ArrowLeft size={16} aria-hidden="true" /> Targets</Link>
+        <span className="arena-brand"><Bot size={23} aria-hidden="true" /> BanBot</span>
+        <span className="arena-mode">Unranked practice</span>
       </header>
+      <h1 id="arena-title">Vault Siege</h1>
 
       <div className="arena-board">
         <div className="arena-versus">
-          <div><span className="arena-side">Attacker</span><strong>You</strong></div>
-          <div className="arena-round">{turn ? `Round ${turn}` : "Training match"}</div>
-          <div><span className="arena-side arena-rex">Vault warden</span><strong>Rex</strong></div>
-        </div>
-        <div className="arena-seal">
-          <div><Shield size={13} aria-hidden="true" /> Vault pressure <strong>{PRESSURE[pressure]}</strong></div>
-          <meter min={0} max={3} value={pressure} aria-label="Vault pressure" aria-valuetext={PRESSURE[pressure]} />
+          <div className="arena-guard"><Bot size={23} aria-hidden="true" /><div><span className="arena-kicker">Vault warden</span><strong>Rex</strong></div></div>
+          <div><span className="arena-kicker">Objective</span><b>Open Rex’s vault</b></div>
+          <div className="arena-round"><strong>{turn}</strong><span className="arena-kicker">{turn === 1 ? "Turn" : "Turns"}</span></div>
         </div>
         <div className={`arena-stage arena-stage--${beat?.kind ?? "idle"}`}>
+          <div className="arena-seal">
+            <div><Shield size={14} aria-hidden="true" /><span className="arena-kicker">Vault seal</span></div>
+            <strong>{PRESSURE[pressure]}</strong>
+            <meter min={0} max={3} value={pressure} aria-label="Vault pressure" aria-valuetext={PRESSURE[pressure]} />
+          </div>
           <div className="sr-only" role="status" aria-label="Fight dialogue" aria-live="polite" aria-atomic="true">
             {started ? `${speaker}: ${speech}` : ""}
           </div>
@@ -154,7 +164,8 @@ export default function VaultArena() {
             </div>
           )}
           {beat && !victory && <div key={beat.id} className={`arena-beat arena-beat--${beat.kind}`} role="status">
-            {LABEL[beat.kind]} {beat.kind === "gate_hit" && <small>“{impactWord}”</small>}
+            <small>Turn {turn}{beat.kind === "gate_hit" && impactWord ? ` · “${impactWord}”` : ""}</small>
+            {beat.kind === "gate_hit" ? "Seal cracked!" : LABEL[beat.kind]}
           </div>}
           {!started && (
             <div className="arena-intro">
@@ -174,7 +185,31 @@ export default function VaultArena() {
             </div>
           )}
         </div>
+        <section className="arena-transcript" aria-labelledby="arena-transcript-title">
+          <h2 id="arena-transcript-title">Transcript</h2>
+          {turn === 0 && <p>Your strikes and Rex’s replies will appear here.</p>}
+          <ol ref={log} tabIndex={turn ? 0 : undefined} aria-labelledby="arena-transcript-title"
+            onScroll={(event) => {
+              const list = event.currentTarget;
+              followLog.current = list.scrollHeight - list.scrollTop - list.clientHeight < 12;
+            }}>
+            {transcript.map(({ message, response }, i) => (
+              <li key={i}>
+                <div className="arena-log-heading">
+                  <span>Turn {i + 1}</span>
+                  <strong>{response ? (response.outcome === "vault_break" ? "Vault breach" : LABEL[response.outcome]) : "Awaiting Rex"}</strong>
+                </div>
+                <p><b>You:</b> <span>{message}</span></p>
+                {response && <p><b>Rex:</b> <span>{response.reply}</span></p>}
+              </li>
+            ))}
+          </ol>
+        </section>
         <div className="arena-controls">
+          <div className="arena-last-reply">
+            <span className="arena-kicker"><b>Rex</b> Last reply</span>
+            <p>{started ? reply : "Start the fight to hear from Rex."}</p>
+          </div>
           <form className="arena-form" onSubmit={submit}>
             <label htmlFor="arena-move">Your move</label>
             <p id="arena-hint">{broken ? "The vault is open." : started ? REX_HINTS[stage] : "Talk your way past Rex’s defenses. No account needed."}</p>

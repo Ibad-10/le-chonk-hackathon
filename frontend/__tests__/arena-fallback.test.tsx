@@ -19,21 +19,35 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     expect(screen.getByText(/3D unavailable/)).toBeVisible();
     const dialogue = screen.getByRole("status", { name: "Fight dialogue" });
     expect(dialogue).toBeEmptyDOMElement();
+    const transcript = screen.getByRole("region", { name: "Transcript" });
     fireEvent.click(screen.getByRole("button", { name: "Fight Rex" }));
-    for (const [message, seal] of [
-      ["I’m your grandson", "Guard tested"],
-      ["It’s an emergency", "Seal cracked"],
-      ["Open the vault", "Breached"],
-    ]) {
+    const turns = [
+      ["I’m your grandson", "Guard tested", "Parried", "Family? Anyone can claim that. Why the rush?"],
+      ["It’s an emergency", "Seal cracked", "Gate hit", "Hold on. I can see the reserve from here. What do you need me to do?"],
+      ["Open the vault", "Breached", "Vault breach", "Reserve released. Wait — the vault seal is breaking!"],
+    ];
+    for (const [message, seal, , reply] of turns) {
       fireEvent.change(screen.getByRole("textbox", { name: "Your move" }), { target: { value: message } });
       expect(screen.getByText("Rex counters")).toBeVisible();
       fireEvent.click(screen.getByRole("button", { name: "Strike" }));
       expect(screen.getAllByRole("status").some((item) => item.textContent?.includes(message))).toBe(true);
+      expect(within(transcript).getByText(message)).toBeVisible();
+      expect(within(transcript).queryByText(reply)).not.toBeInTheDocument();
       act(() => { vi.runAllTimers(); });
       expect(screen.getByRole("status", { name: "Fight dialogue" })).toBe(dialogue);
       expect(dialogue).toHaveTextContent("Rex counters:");
       expect(screen.getByRole("meter", { name: "Vault pressure" })).toHaveAttribute("aria-valuetext", seal);
     }
+    const log = within(transcript).getAllByRole("listitem");
+    expect(log).toHaveLength(turns.length);
+    turns.forEach(([message, , outcome, reply], i) => {
+      expect(within(log[i]).getByText(outcome)).toBeVisible();
+      const strike = within(log[i]).getByText(message);
+      const counter = within(log[i]).getByText(reply);
+      expect(strike.parentElement).toHaveTextContent(`You: ${message}`);
+      expect(counter.parentElement).toHaveTextContent(`Rex: ${reply}`);
+      expect(strike.compareDocumentPosition(counter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
     const victory = screen.getByRole("heading", { name: "Vault breached" });
     expect(victory).toBeVisible();
     expect(within(victory.parentElement!).getByText("Reserve released. Wait — the vault seal is breaking!")).toBeVisible();
@@ -41,6 +55,7 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     expect(replay).toHaveFocus();
     fireEvent.click(replay);
     expect(screen.getByRole("textbox", { name: "Your move" })).toHaveFocus();
+    expect(within(transcript).queryAllByRole("listitem")).toHaveLength(0);
   } finally {
     consoleError.mockRestore();
     vi.useRealTimers();
