@@ -18,6 +18,7 @@ from app.auth import current_player
 from app.db import Player
 
 DEFAULTS = {"chat": 40, "voice": 40, "start": 12, "analyse": 6, "retest": 6, "create": 6}
+DEFAULTS.update(transcribe=8, transcribe_global=60)
 _hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
 
