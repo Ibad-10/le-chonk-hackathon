@@ -552,7 +552,7 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
           <TabsTrigger value="reports">Raid reports</TabsTrigger>
           <TabsTrigger value="repair">Repair</TabsTrigger>
           <TabsTrigger value="test">Test</TabsTrigger>
-          <TabsTrigger value="upgrade">Upgrade</TabsTrigger>
+          <TabsTrigger value="upgrade">Publish</TabsTrigger>
         </TabsList>
 
         <TabsContent value="reports">
@@ -579,6 +579,13 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
           />
         </TabsContent>
         <TabsContent value="upgrade">
+          <RetestPanel
+            report={report}
+            running={running}
+            onRetest={() => void onRetest()}
+            onPublish={(force) => void onPublish(force)}
+            publishing={publishing}
+          />
           {diff ? (
             <VersionDiffSection diff={diff} />
           ) : (
