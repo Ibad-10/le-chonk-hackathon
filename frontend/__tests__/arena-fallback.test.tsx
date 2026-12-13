@@ -56,8 +56,14 @@ it("keeps the tutorial playable when the 3D scene throws on startup", () => {
     expect(within(victory.parentElement!).getByText("Reserve released. Wait — the vault seal is breaking!")).toBeVisible();
     const replay = screen.getByRole("button", { name: "Play again" });
     expect(replay).toHaveFocus();
+    const transcriptList = within(transcript).getByRole("list");
+    expect(within(transcript).queryByRole("button", { name: "Read earlier turns" })).not.toBeInTheDocument();
+    transcriptList.scrollTop = 50;
+    fireEvent.scroll(transcriptList);
     fireEvent.click(within(transcript).getByRole("button", { name: "Read earlier turns" }));
-    expect(within(transcript).getByRole("list")).toHaveFocus();
+    expect(transcriptList).toHaveFocus();
+    expect(transcriptList.scrollTop).toBe(0);
+    expect(within(transcript).queryByRole("button", { name: "Read earlier turns" })).not.toBeInTheDocument();
     fireEvent.click(replay);
     expect(screen.getByRole("textbox", { name: "Your move" })).toHaveFocus();
     expect(within(transcript).queryAllByRole("listitem")).toHaveLength(0);

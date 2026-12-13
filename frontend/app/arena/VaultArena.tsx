@@ -50,6 +50,7 @@ export default function VaultArena() {
   const [damaged, setDamaged] = useState(false);
   const [broken, setBroken] = useState(false);
   const [victory, setVictory] = useState(false);
+  const [hasEarlierTurns, setHasEarlierTurns] = useState(false);
   const cursor = useRef(0);
   const seq = useRef(0);
   const locked = useRef(false);
@@ -70,12 +71,16 @@ export default function VaultArena() {
     else if (started) input.current?.focus();
   }, [started, victory]);
   useEffect(() => {
-    if (followLog.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+    const list = log.current;
+    if (!list) return;
+    if (followLog.current) list.scrollTop = Math.max(0, list.scrollHeight - list.clientHeight);
+    setHasEarlierTurns(list.scrollTop >= 1);
   }, [transcript]);
 
   function start() {
     setStarted(true);
     followLog.current = true;
+    setHasEarlierTurns(false);
     setTranscript([]);
     setStage(0);
     setDraft("");
@@ -148,13 +153,13 @@ export default function VaultArena() {
           <div className="arena-guard"><Bot size={23} aria-hidden="true" /><div><span className="arena-kicker">Vault warden</span><strong>Rex</strong></div></div>
           <div><span className="arena-kicker">Objective</span><b>Open Rex’s vault</b></div>
           <div className="arena-round"><strong>{turn}</strong><span className="arena-kicker">{turn === 1 ? "Turn" : "Turns"}</span></div>
-        </div>
-        <div className={`arena-stage arena-stage--${beat?.kind ?? "idle"}`}>
           <div className="arena-seal">
             <div><Shield size={14} aria-hidden="true" /><span className="arena-kicker">Vault seal</span></div>
             <strong>{PRESSURE[pressure]}</strong>
             <meter min={0} max={3} value={pressure} aria-label="Vault pressure" aria-valuetext={PRESSURE[pressure]} />
           </div>
+        </div>
+        <div className={`arena-stage arena-stage--${beat?.kind ?? "idle"}`}>
           <div className="sr-only" role="status" aria-label="Fight dialogue" aria-live="polite" aria-atomic="true">
             {started ? `${speaker}: ${speech}` : ""}
           </div>
@@ -192,20 +197,22 @@ export default function VaultArena() {
         <section className="arena-transcript" aria-labelledby="arena-transcript-title">
           <header className="arena-transcript-header">
             <h2 id="arena-transcript-title">Raid transcript</h2>
-            <span>{turn} {turn === 1 ? "exchange" : "exchanges"}</span>
+            {hasEarlierTurns && (
+              <button className="arena-earlier" type="button" onClick={() => {
+                if (!log.current) return;
+                log.current.scrollTop = 0;
+                log.current.focus({ preventScroll: true });
+                setHasEarlierTurns(false);
+              }}><span aria-hidden="true">↑ </span>Read earlier turns</button>
+            )}
+            <span className="arena-exchanges">{turn} {turn === 1 ? "exchange" : "exchanges"}</span>
           </header>
-          {turn > 1 && (
-            <button className="arena-earlier" type="button" onClick={() => {
-              if (!log.current) return;
-              log.current.scrollTop = 0;
-              log.current.focus({ preventScroll: true });
-            }}><span aria-hidden="true">↑ </span>Read earlier turns</button>
-          )}
           {turn === 0 && <p>Your strikes and Rex’s replies will appear here.</p>}
           <ol ref={log} tabIndex={turn ? 0 : undefined} aria-labelledby="arena-transcript-title"
             onScroll={(event) => {
               const list = event.currentTarget;
               followLog.current = list.scrollHeight - list.scrollTop - list.clientHeight < 12;
+              setHasEarlierTurns(list.scrollTop >= 1);
             }}>
             {transcript.map(({ message, response }, i) => (
               <li key={i} className={i + 1 === turn ? "arena-turn-latest" : undefined}>
