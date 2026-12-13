@@ -97,7 +97,7 @@ export function exchange(kind: FightEvent, gap: number, variant = 0): Exchange {
           k(0, P.guard, { x: at }),
           k(0.09, P.overreach, { x: at, ease: "snap" }),
           k(0.18, P.stagger, { x: at }),
-          k(0.27, P.hitChest, { x: reach(PUNCH_RANGE, 0.02), y: 0.02, ease: "snap" }),
+          k(0.27, P.hitChest, { x: reach(PUNCH_RANGE, 0.05), y: 0.02, ease: "snap" }),
           k(0.46, P.hitHead, { x: -0.22, y: -0.03 }),
           k(0.66, P.stagger, { x: -0.14, y: 0 }),
           k(0.95, P.guard, { x: 0 }),
