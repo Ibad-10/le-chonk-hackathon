@@ -1,13 +1,7 @@
 import type { FightEvent } from "./vault-fight";
 
-export function fighterFootwork(rex: boolean, kind: FightEvent | null, portrait: boolean) {
-  const base = (rex ? 1 : -1) * (portrait ? 1.18 : 0.91);
-  const lunge = kind === "attack"
-    ? portrait ? (rex ? -0.08 : 0.6) : (rex ? -0.15 : 0.98)
-    : kind === "parry" ? (rex ? -0.65 : -0.32)
-    : kind === "gate_hit" ? (rex ? 0.38 : 0.46)
-    : 0;
-  return { base, lunge };
+export function fighterBase(rex: boolean, portrait: boolean) {
+  return (rex ? 1 : -1) * (portrait ? 1.18 : 0.91);
 }
 
 export function arenaFraming(width: number, kind: FightEvent | null, portrait: boolean) {

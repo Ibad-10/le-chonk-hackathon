@@ -1,15 +1,10 @@
 import { expect, it } from "vitest";
-import { arenaFraming, fighterFootwork } from "@/lib/arena-framing";
+import { arenaFraming, fighterBase } from "@/lib/arena-framing";
 
-it("keeps the portrait strike from closing the gap as far as the desktop strike", () => {
-  const attacker = fighterFootwork(false, "attack", true);
-  const rex = fighterFootwork(true, "attack", true);
-  const gap = rex.base + rex.lunge - attacker.base - attacker.lunge;
-
-  expect(attacker.lunge).toBeGreaterThan(0);
-  expect(gap).toBeGreaterThanOrEqual(1.6);
-  expect(fighterFootwork(false, "attack", false)).toEqual({ base: -0.91, lunge: 0.98 });
-  expect(fighterFootwork(true, "attack", false)).toEqual({ base: 0.91, lunge: -0.15 });
+it("stands the portrait fighters further apart than on desktop", () => {
+  expect(fighterBase(false, false)).toBe(-0.91);
+  expect(fighterBase(true, false)).toBe(0.91);
+  expect(fighterBase(true, true) - fighterBase(false, true)).toBeGreaterThan(2.3);
 });
 
 it("gives the portrait knockout extra room on Rex's side without changing desktop framing", () => {
