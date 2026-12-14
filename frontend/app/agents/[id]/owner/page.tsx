@@ -10,7 +10,8 @@ import { useAuth } from "@clerk/nextjs";
 import { Castle, Network, Play, Swords, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { WhileAwayDialog } from "@/components/defend";
+import WantedShell from "@/components/wanted/WantedShell";
+import WantedDefense from "@/components/wanted/WantedDefense";
 
 import RetestPanel from "@/components/RetestPanel";
 import SiegeReplay from "@/components/SiegeReplay";
@@ -128,7 +129,7 @@ function LogbookSection({
                   <p key={q}>“{q}”</p>
                 ))}
               </blockquote>
-              {g.entries.map((entry) => (
+              {(g.entries ?? []).map((entry) => (
                 <div key={entry.id} className="mt-4 rounded-lg bg-secondary p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-muted-foreground">
@@ -374,7 +375,8 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
     setError(null);
     const token = isSignedIn ? await getToken() : null;
     try {
-      setLogbook(await analyseLogbook(id, token));
+      const analysis = await analyseLogbook(id, token);
+      setLogbook(current => ({ ...analysis, entries: (current?.entries ?? current?.groups.flatMap(g => g.entries ?? []) ?? []).map(entry => ({ ...entry, ...analysis.entries?.find(item => item.run_id === entry.run_id) })) }));
       toast.success("Analysis finished.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "analysis failed");
@@ -503,7 +505,9 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 py-8 sm:px-6">
+    <WantedShell active="defend"><WantedDefense name={agent.name} version={agent.current_version} logbook={logbook} step={tab} onStep={setTab}>
+    <details open={tab !== "reports"} className="wanted-owner-details"><summary>Full logbook and defense controls</summary>
+    <div className="wanted-workshop space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-room-red-soft">Defend</p>
@@ -543,21 +547,12 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
         </Alert>
       )}
 
-      {logbook && (
-        <WhileAwayDialog
-          agentId={id}
-          agentName={agent.name}
-          logbook={logbook}
-          onViewReports={() => setTab("reports")}
-        />
-      )}
-
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
         <TabsList className="grid h-auto w-full grid-cols-4 sm:inline-flex sm:w-fit">
           <TabsTrigger value="reports">Raid reports</TabsTrigger>
           <TabsTrigger value="repair">Repair</TabsTrigger>
           <TabsTrigger value="test">Test</TabsTrigger>
-          <TabsTrigger value="upgrade">Upgrade</TabsTrigger>
+          <TabsTrigger value="upgrade">Publish</TabsTrigger>
         </TabsList>
 
         <TabsContent value="reports">
@@ -584,6 +579,13 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
           />
         </TabsContent>
         <TabsContent value="upgrade">
+          <RetestPanel
+            report={report}
+            running={running}
+            onRetest={() => void onRetest()}
+            onPublish={(force) => void onPublish(force)}
+            publishing={publishing}
+          />
           {diff ? (
             <VersionDiffSection diff={diff} />
           ) : (
@@ -594,6 +596,6 @@ function OwnerPageInner({ params }: { params: Promise<{ id: string }> }) {
         </TabsContent>
       </Tabs>
       {versions.length === 0 && null}
-    </div>
+    </div></details></WantedDefense></WantedShell>
   );
 }

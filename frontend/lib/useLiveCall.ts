@@ -68,7 +68,9 @@ export function spaceKeyEvent(event: {
   type: string;
   code: string;
   repeat?: boolean;
+  target?: EventTarget | null;
 }): CallEvent | null {
+  if (typeof Element !== "undefined" && event.target instanceof Element && event.target.closest("input,textarea,select,button,[contenteditable]:not([contenteditable='false'])")) return null;
   if (event.code !== "Space") return null;
   if (event.type !== "keydown") return null;
   return event.repeat ? "space_repeat" : "space";
@@ -482,6 +484,7 @@ export function useLiveCall(
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (status === "idle" || status === "ended") return;
       const action = spaceKeyEvent(event);
       if (action === "space") {
         event.preventDefault();
@@ -490,7 +493,8 @@ export function useLiveCall(
       }
     };
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === "Space" && modeRef.current === "ptt") {
+      if (status === "idle" || status === "ended") return;
+      if (spaceKeyEvent({ type: "keydown", code: event.code, target: event.target }) === "space" && modeRef.current === "ptt") {
         event.preventDefault();
         stopRecording();
       }
@@ -501,7 +505,7 @@ export function useLiveCall(
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [startRecording, stopRecording, toggleMute]);
+  }, [startRecording, stopRecording, toggleMute, status]);
 
   // --- call timer ------------------------------------------------------------------
 

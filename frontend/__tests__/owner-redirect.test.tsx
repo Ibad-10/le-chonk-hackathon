@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const replaceMock = vi.fn();
 
+vi.mock("next/font/google", () => ({ Bungee: () => ({ variable: "" }), Lexend: () => ({ variable: "" }) }));
+
 vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({
     isLoaded: true,
