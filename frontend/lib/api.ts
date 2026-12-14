@@ -148,6 +148,18 @@ export async function health(): Promise<{ status: string }> {
   return res.json();
 }
 
+export async function transcribePracticeMove(audio: Blob, signal: AbortSignal): Promise<string> {
+  const res = await fetch(`${BASE_URL}/voice/transcribe`, {
+    method: "POST",
+    headers: { "Content-Type": "audio/wav" },
+    body: audio,
+    signal,
+  });
+  if (!res.ok) throw new ApiError(res.status, "");
+  const { transcript } = (await res.json()) as { transcript: string };
+  return transcript.trim();
+}
+
 /** POST /runs — mode "arena" (Elo) or "practice" (no Elo). */
 export async function startRun(
   agentId: string,
