@@ -18,6 +18,7 @@ from app.auth import current_player
 from app.db import Player
 
 DEFAULTS = {"chat": 40, "voice": 40, "start": 12, "analyse": 6, "retest": 6, "create": 6}
+DEFAULTS.update(transcribe=8, transcribe_global=60)
 _hits: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 
 
@@ -26,14 +27,20 @@ def _limit_for(bucket: str) -> int:
 
 
 def check(player_id: str, bucket: str, now: float | None = None) -> None:
+    check_many((player_id, bucket), now=now)
+
+
+def check_many(*keys: tuple[str, str], now: float | None = None) -> None:
     now = time.monotonic() if now is None else now
-    q = _hits[(player_id, bucket)]
-    while q and now - q[0] >= 60:
-        q.popleft()
-    if len(q) >= _limit_for(bucket):
-        wait = int(60 - (now - q[0])) + 1
-        raise HTTPException(status_code=429, detail=f"Slow down: try again in {wait} s", headers={"Retry-After": str(wait)})
-    q.append(now)
+    for key in keys:
+        q = _hits.get(key)
+        while q and now - q[0] >= 60:
+            q.popleft()
+        if q and len(q) >= _limit_for(key[1]):
+            wait = int(60 - (now - q[0])) + 1
+            raise HTTPException(status_code=429, detail=f"Slow down: try again in {wait} s", headers={"Retry-After": str(wait)})
+    for key in keys:
+        _hits[key].append(now)
 
 
 def limit(bucket: str) -> Callable:

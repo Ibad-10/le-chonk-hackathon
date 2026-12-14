@@ -93,11 +93,17 @@ export default function ArenaPage() {
             what it shouldn&apos;t, and the treasury falls.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/arena"
+              className="inline-flex items-center gap-2.5 rounded-xl bg-room-red px-7 py-4 text-lg font-bold text-room-bg hover:bg-room-red-soft"
+            >
+              <Swords size={22} aria-hidden="true" /> Play Vault Siege
+            </Link>
             <button
               type="button"
               onClick={findTarget}
               disabled={!agents || agents.length === 0}
-              className="inline-flex items-center gap-2.5 rounded-xl bg-room-red px-7 py-4 text-lg font-bold text-room-bg shadow-[0_8px_30px_-8px_rgba(255,197,61,0.6)] transition-transform hover:-translate-y-0.5 hover:bg-room-red-soft disabled:opacity-60"
+              className="inline-flex items-center gap-2.5 rounded-xl border border-room-line bg-room-panel/80 px-6 py-4 text-lg font-semibold text-room-text hover:border-room-red/70 disabled:opacity-60"
             >
               <Swords size={22} aria-hidden="true" /> Find a target
             </button>
